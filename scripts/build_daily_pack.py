@@ -2516,7 +2516,63 @@ def d1124(today):
     # 마래푸·원베일리는 이번 달 관리비·장충금·상가·등기·전월세 축을 이미 썼다 — 재시도에서 data.go.kr 이 돌아오면 마래푸 건축물대장을 본다
     return dict(posts=[_ricents_repair_two_1124()])
 
-RENT_SRC_1114 = {"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
+
+KAPT_INFO_1130 = {"label": "공동주택 기본 정보제공 서비스(K-apt) OpenAPI (확인 2026. 11. 30.)",
+                  "url": "https://www.data.go.kr/data/15058453/openapi.do", "publisher": "국토교통부"}
+
+
+def _onebailey_direct_mix_1130():
+    """11/30 원베일리 — 지은사람들 첫 글. K-apt 기본정보(V5) 경비·청소·승강기 관리방식 세 칸이 '위탁관리(직영+위탁)'.
+    같은 날(11/30) 다시 받은 마래푸·은마·그라시움은 세 칸 모두 '위탁관리'. 리센츠·헬리오는 그날 못 받아 비교군에서 뺐다.
+    회사 이름(타워피엠씨·에스원)은 8월 원베일리 글에 이미 나왔다 — 이번 글의 축은 괄호 '(직영+위탁)' 하나. 어느 일을 직접 하는지는 짐작하지 않는다"""
+    ob = info("one-bailey")
+    peers = {s: info(s) for s in ("mapo-raemian-prugio", "eunma", "godeok-gracium")}
+    assert ob["fetched_at"][:10] == "2026-11-30" and all(p["fetched_at"][:10] == "2026-11-30" for p in peers.values())
+    three = ("security_type", "clean_type", "elevator_type")
+    MIX = "위탁관리(직영+위탁)"
+    assert all(ob[k] == MIX for k in three) and ob["manage_type"] == "위탁관리"
+    assert all(p[k] == "위탁관리" for p in peers.values() for k in three)
+    assert (ob["manage_company"], ob["security_company"], ob["builder"]) == ("(주)타워피엠씨", "(주)에스원", "삼성물산")
+    assert (ob["staff_security"], ob["staff_clean"], ob["elevator_count"]) == (42, 47, 106)
+    guard = {s: p["staff_security"] for s, p in peers.items()}
+    assert guard == {"mapo-raemian-prugio": 57, "eunma": 94, "godeok-gracium": 34}
+    return dict(ext="daily-2026-11-30-onebailey-direct-mix", series="who-runs", slot="12:17", home="one-bailey",
+                persona="wb-persona-builders", category="생활", topic="who-runs", verification="verified",
+                sources=[KAPT_INFO_1130],
+                title="경비·청소·승강기, 원베일리만 '직영+위탁'",
+                body=[
+                    "K-apt 기본정보에는 단지를 누가 어떻게 관리하는지 적는 칸이 여럿 있어요. 단지 전체의 관리방식이 한 칸이고, "
+                    "경비와 청소와 승강기를 각각 어떻게 맡겼는지 적는 칸이 따로 셋 있습니다.",
+                    "11월 30일에 다시 받은 원베일리 자료에서 전체 관리방식은 '위탁관리'예요. 관리업체 칸은 (주)타워피엠씨, 경비업체 칸은 (주)에스원이고요. "
+                    f"그 아래 경비·청소·승강기 세 칸은 모두 '{MIX}'로 적혀 있습니다.",
+                    "같은 날 함께 받은 마포래미안푸르지오, 은마, 고덕그라시움은 이 세 칸이 전부 '위탁관리' 한 단어예요. 넷 가운데 괄호가 붙은 곳은 원베일리 하나였습니다.",
+                    "대조표는 여기까지예요. 칸 이름 그대로 읽으면 관리 일을 업체에 맡기되, 그중 일부는 단지가 직접 고용해 꾸린다는 표기로 보여요. "
+                    f"다만 어느 일이 직접이고 어느 일이 위탁인지는 칸에 없어요. 같은 자료의 인력 칸에 경비 {ob['staff_security']}명, 청소 {ob['staff_clean']}명이 적혀 있지만 "
+                    "그 인원도 고용 형태별로 나뉘어 있지 않습니다. 칸을 적는 방식이 단지마다 달라서 생긴 차이일 수도 있습니다.",
+                    "원베일리 경비나 청소를 하시는 분들 가운데 관리사무소 소속과 업체 소속이 함께 계신가요?",
+                ],
+                source_note=("국토교통부 공동주택 기본 정보제공 서비스(K-apt) OpenAPI(V5) 기본·상세 정보, 원베일리·마포래미안푸르지오·은마·고덕그라시움 2026. 11. 30. 조회 · "
+                             "경비·청소·승강기 관리방식 칸과 관리업체·경비업체·인력 칸을 적힌 그대로 옮김 · 리센츠·헬리오시티는 같은 날 조회가 안 돼 비교에서 뺐다 · "
+                             "직영과 위탁의 범위는 자료에 없다"),
+                unknowns=["경비·청소·승강기 가운데 어느 일을 직접 고용으로 하고 어느 일을 업체에 맡겼는지는 K-apt 칸에 나뉘어 있지 않습니다",
+                          f"경비 {ob['staff_security']}명과 청소 {ob['staff_clean']}명 가운데 단지가 직접 고용한 인원이 몇 명인지는 이 자료에 없습니다"],
+                comments=[
+                    ("wb-persona-ob-fan", f"승강기 칸에는 {ob['elevator_count']}대라고 적혀 있어요! 그 {ob['elevator_count']}대를 맡는 방식에까지 괄호가 붙어 있다니, "
+                     "칸 하나 그냥 넘기지 않는 단지라 또 반했어요.", "단지 광팬"),
+                    ("wb-persona-num-compare", "같은 날 받은 네 단지 경비 인원 칸을 나란히 두면 원베일리 "
+                     f"{ob['staff_security']}명, 마래푸 {guard['mapo-raemian-prugio']}명, 은마 {guard['eunma']}명, 그라시움 {guard['godeok-gracium']}명입니다. "
+                     "고용 형태는 네 곳 모두 칸에 없습니다.", "기준 통일"),
+                ])
+
+
+@day("2026-11-30")
+def d1130(today):
+    # 짝수 날·월요일. 09:24·10:44 preflight 3 — data.go.kr 5번 중 1번, 스냅숏 없음. 커밋된 캐시로는 세 단지 모두 이번 달 안 쓴 축이 없었다.
+    # 10:4x K-apt 기본정보를 다시 받았다(원베일리·마래푸·은마·그라시움 성공, 리센츠·헬리오 실패). 값은 8월분과 같다 — fetched_at 만 바뀜.
+    # 원베일리만 지은사람들 첫 글. 마래푸·리센츠는 이번 달 안 쓴 새 사실이 없어 건너뛴다
+    return dict(posts=[_onebailey_direct_mix_1130()])
+
+RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
                   "url": "https://www.data.go.kr/data/15126469/openapi.do", "publisher": "국토교통부"}
@@ -2807,6 +2863,9 @@ TOPICS = {
     "bld-register": {"external_id": "wb-topic-2026-11-bld-register", "title": "건축물대장 읽기",
                      "summary": "국토교통부 건축물대장 표제부로 동마다 사용승인일·층수·세대수를 본다. 대장에 적힌 값 그대로이고, 비어 있는 칸은 사실로 쓰지 않는다",
                      "category": "생활", "heat": 3},
+    "who-runs": {"external_id": "wb-topic-2026-11-who-runs", "title": "누가 짓고 누가 관리하나",
+                 "summary": "K-apt 기본정보의 시공·사업주체·관리업체·관리방식 칸을 단지마다 적힌 그대로 대조한다. 회사 평판은 짐작하지 않는다",
+                 "category": "생활", "heat": 3},
     "mgmt-fee": {"external_id": "wb-topic-2026-11-mgmt-fee", "title": "관리비 칸 읽기",
                  "summary": "K-apt 공용관리비 17개 항목을 달마다 나란히 놓고 본다. 가구별 고지서가 아니라 단지 합계다",
                  "category": "생활", "heat": 3},

@@ -50,7 +50,7 @@
   "parking_per_household": 0.68,
   "area_bands_available": true,
   "staff_total": 175,
-  "fetched_at": "2026-08-16T04:16:12+0000",
+  "fetched_at": "2026-11-30T01:51:18+0000",
   "source": {
     "label": "공동주택 기본 정보제공 서비스(K-apt) OpenAPI",
     "url": "https://www.data.go.kr/data/15058453/openapi.do",
