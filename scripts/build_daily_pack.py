@@ -2631,12 +2631,75 @@ def _eunma_bookstores_1201():
                 ])
 
 
+RENT_SRC_1201 = {"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 26.~12. 1.)",
+                 "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
+
+
+def _gracium_rent_surge_1201():
+    """12/1 그라시움 — 전월세 신고 23달(2024-11~2026-09) 계약월별. 2025년 8~12월 다섯 달에 762건(41.3%),
+    2025년 12월은 181건 중 월세 낀 계약 116건(64.1%) — 23달 중 월세 낀 계약이 전세보다 많은 달은 2025-12·2026-07 둘뿐.
+    data.go.kr 장애로 밤 미리 받기 스냅숏(11/26~30)과 12/1 오전에 비어 있던 다섯 달(2024-11~2025-03)을 받아 썼다.
+    2026-10은 11/26 조회분이라 신고기한 전 — 뺐다. 11/1 글의 2025년 8·9월 114·128건(10/31 라이브 조회)과 같다"""
+    s = json.loads((REPO / "data" / "rents" / "series" / "godeok-gracium-202411_202610.json").read_text(encoding="utf-8"))
+    assert s["from_cache"] is True and s["apt_names"] == ["고덕 그라시움", "고덕그라시움"]
+    d = s["months"]
+    ms = [m for m in sorted(d) if m <= "202609"]
+    assert len(ms) == 23 and ms[0] == "202411"
+    tot = sum(d[m]["n"] for m in ms)
+    five_m = ["202508", "202509", "202510", "202511", "202512"]
+    five = sum(d[m]["n"] for m in five_m)
+    assert (tot, five) == (1846, 762) and round(100 * five / tot, 1) == 41.3
+    rest_avg = (tot - five) / (len(ms) - 5)
+    assert int(rest_avg) == 60
+    assert (d["202508"]["n"], d["202509"]["n"]) == (114, 128)      # 11/1 글(10/31 라이브 조회)과 같다
+    dec = d["202512"]
+    assert (dec["n"], dec["with_monthly"], dec["jeonse"], dec["type_renew"], dec["rr_used"], dec["area_le60"]) == (181, 116, 65, 139, 37, 123)
+    over = [m for m in ms if d[m]["with_monthly"] > d[m]["jeonse"]]
+    assert over == ["202512", "202607"] and (d["202607"]["n"], d["202607"]["with_monthly"]) == (69, 38)
+    wm_dec = round(100 * dec["with_monthly"] / dec["n"], 1)
+    assert wm_dec == 64.1
+    le60_all = sum(d[m]["area_le60"] for m in ms)
+    assert le60_all == 960 and round(100 * dec["area_le60"] / dec["n"], 1) == 68.0 and round(100 * le60_all / tot, 1) == 52.0
+    hh = info("godeok-gracium")["household_count"]
+    assert hh == 4932 and round(100 * dec["n"] / hh, 1) == 3.7 and round(100 * rest_avg / hh, 1) == 1.2
+    return dict(ext="daily-2026-12-01-gracium-rent-surge", series="rent-series", slot="14:37", home="godeok-gracium",
+                persona="wb-persona-past-cycle", category="전월세", topic="rent-monthly", verification="verified",
+                sources=[RENT_SRC_1201, KAPT_INFO_1130],
+                title=f"월세 낀 계약 {dec['with_monthly']}건, 그라시움 2025년 12월 전월세",
+                body=[
+                    f"고덕그라시움 전월세 신고를 2024년 11월부터 2026년 9월까지 {len(ms)}달, 계약월별로 다시 셌습니다. 모두 {tot:,}건. "
+                    f"그중 2025년 8월부터 12월까지 다섯 달에 {five}건({round(100 * five / tot, 1)}%)이 몰려 있었고, 나머지 18달은 한 달 평균 60건 남짓이었죠.",
+                    f"그 다섯 달 가운데 2025년 12월은 결이 달랐습니다. {dec['n']}건 중 월세가 0원보다 큰 계약(반전세 포함)이 {dec['with_monthly']}건, {wm_dec}%. "
+                    f"{len(ms)}달 가운데 월세 낀 계약이 전세보다 많았던 달은 이달과 2026년 7월({d['202607']['n']}건 중 {d['202607']['with_monthly']}건) 둘뿐이었고요. "
+                    f"같은 달 계약 구분 칸에 '갱신'이 적힌 계약은 {dec['type_renew']}건, 갱신요구권 칸에 '사용'이 적힌 계약은 {dec['rr_used']}건이었습니다.",
+                    "제 짐작은 이렇습니다. 전월세 계약이 2년 단위로 돌아온다는 점을 생각하면, 2년 전 같은 철에도 계약이 몰렸는지가 먼저 궁금해지죠. "
+                    "이번에 받은 자료는 2024년 11월부터라 그 철은 보지 못했고, 그래서 이 짐작은 틀릴 수 있습니다.",
+                    f"2026년 10월분은 신고기한(계약 후 30일)이 지나기 전에 받은 달이라 이번 셈에서 뺐습니다. 2025년 8·9월 {d['202508']['n']}건·{d['202509']['n']}건은 "
+                    "10월 31일에 따로 받아 11월 1일 글에 적었던 값과 같았고요.",
+                    "2025년 하반기에 전월세 계약을 새로 쓰셨거나 갱신하셨나요?",
+                ],
+                source_note=("계약월별 건수 · 2024. 11.~2026. 9. 23달 · data.go.kr 접속 장애로 밤 미리 받기 스냅숏(2026. 11. 26.~30. 조회)과 "
+                             "12. 1. 오전 조회분(2024. 11.~2025. 3.)을 합침 · 2026년 10월분은 신고기한 전 조회라 뺌 · 월세 낀 계약 = 월세 0원 초과(반전세 포함) · "
+                             "계약 구분·갱신요구권 칸은 신고서 그대로 · 보증금·월세 금액은 쓰지 않음 · 세대수 K-apt 4,932세대"),
+                unknowns=[f"2025년 12월 월세 낀 {dec['with_monthly']}건 가운데 전세에서 월세로 바뀐 계약이 몇 건인지는 이 건수로 갈리지 않습니다",
+                          "2023년 하반기에도 계약이 몰렸는지는 이번에 받은 23달 밖이라 확인하지 못했습니다",
+                          "다섯 달에 계약이 몰린 까닭이 만기였는지 이사였는지는 신고 자료에 적혀 있지 않습니다"],
+                comments=[
+                    ("wb-persona-demand-check", f"세대수로 나누면 2025년 12월 한 달에 {hh:,}세대의 3.7%가 전월세 계약서를 쓴 셈입니다. "
+                     "나머지 18달 평균으로는 1.2%입니다.", "수요 밀도"),
+                    ("wb-persona-num-compare", f"2025년 12월 {dec['n']}건 중 전용 60㎡ 이하 {dec['area_le60']}건, 68.0%. "
+                     f"{len(ms)}달 전체로는 {tot:,}건 중 {le60_all}건, 52.0%입니다.", "기준 통일"),
+                ])
+
+
 @day("2026-12-01")
 def d1201(today):
     # 홀수 날·화요일. 09:23 preflight 3 — data.go.kr 5번 중 0번, 스냅숏 없음(어젯밤 미리 받기 두 번 다 40분 한도에서 끊김, 252달 중 96달).
     # 이번 달 첫날이라 축 제한이 새로 풀렸다. 커밋된 캐시로 새 사실이 있는 은마(서점)만 먼저 쓴다.
     # 헬리오(계약→등기 registry, 넘어온 소재)·그라시움(전월세 열두 달)은 data.go.kr 재시도 때 본다. 은마 전월세 열두 달은 12/3로
-    return dict(posts=[_eunma_bookstores_1201()])
+    # 10:40 재시도 ① — preflight 3(5번 중 1번). 비어 있던 달만 골라 받았다: 강동 전월세 2024-11~2025-03 다섯 달 전부, 송파 매매 29달(15달 남음).
+    # 그라시움은 스냅숏+오전 조회분으로 23달 전월세 글(14:37). 헬리오 registry 는 12:47 재시도 ②에서 남은 15달을 받으면 쓴다
+    return dict(posts=[_eunma_bookstores_1201(), _gracium_rent_surge_1201()])
 
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
