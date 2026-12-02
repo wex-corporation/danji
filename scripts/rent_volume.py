@@ -130,11 +130,17 @@ def _page(key, lawd_cd, ymd, page, rows):
     except ET.ParseError as exc:
         raise RentError(f"응답 파싱 실패: {raw[:150]}") from exc
     code = (root.findtext(".//resultCode") or "").strip()
-    if code and code not in ("00", "000"):
-        raise RentError(f"{root.findtext('.//resultMsg')} ({code})")
+    if code not in ("00", "000"):
+        # 12/2: 포털 게이트웨이 오류(errMsg SERVICE ERROR · returnAuthMsg HTTP_ERROR · returnReasonCode 04)는
+        # resultCode 가 아예 없다. 예전엔 이걸 '0건'으로 받아 스냅숏에 남겼다 — 코드가 없어도 오류로 본다
+        why = root.findtext(".//resultMsg") or root.findtext(".//returnAuthMsg") or root.findtext(".//errMsg") or raw[:80]
+        raise RentError(f"정상 응답 아님: {why} ({code or root.findtext('.//returnReasonCode') or '코드 없음'})")
+    if root.find(".//totalCount") is None:
+        raise RentError(f"totalCount 없는 응답: {raw[:80]}")
 
+    items = root.findall(".//item")
     out = []
-    for it in root.findall(".//item"):
+    for it in items:
         d = {c.tag: (c.text or "").strip() for c in it}
         try:
             area = float(d.get("excluUseAr") or 0)
@@ -161,9 +167,9 @@ def _page(key, lawd_cd, ymd, page, rows):
         })
     try:
         total = int(root.findtext(".//totalCount") or 0)
-    except ValueError:
-        total = 0
-    return total, out
+    except ValueError as exc:
+        raise RentError(f"totalCount 를 읽지 못함: {root.findtext('.//totalCount')!r}") from exc
+    return total, out, len(items)
 
 
 def fetch(key, lawd_cd, ymd, rows=1000):
@@ -173,18 +179,19 @@ def fetch(key, lawd_cd, ymd, rows=1000):
     그 달의 앞부분만 보고 비율을 내게 된다 — 실제로 첫 실행에서 여러 구가
     정확히 1,000건으로 잘렸다. totalCount 를 보고 페이지를 끝까지 돈다.
     """
-    total, out = _page(key, lawd_cd, ymd, 1, rows)
+    total, out, seen = _page(key, lawd_cd, ymd, 1, rows)
     page = 2
-    while len(out) < total:
+    while seen < total:
         time.sleep(0.3)
-        _, more = _page(key, lawd_cd, ymd, page, rows)
-        if not more:                      # 더 안 나오면 멈춘다. 무한루프 방지
+        _, more, n = _page(key, lawd_cd, ymd, page, rows)
+        if not n:                         # 더 안 나오면 멈춘다. 무한루프 방지
             break
         out.extend(more)
+        seen += n
         page += 1
-    if len(out) != total:
-        print(f"  [주의] {lawd_cd} {ymd}: totalCount {total:,} 인데 {len(out):,}건만 받았습니다",
-              file=sys.stderr)
+    if seen != total:
+        # 12/2: 예전엔 경고만 찍고 앞부분만 돌려줬다(스냅숏에도 그대로 남는다). 모자란 달은 쓰지 않는다
+        raise RentError(f"{lawd_cd} {ymd}: totalCount {total:,} 인데 {seen:,}건만 받았습니다")
     return out
 
 

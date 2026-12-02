@@ -2773,6 +2773,139 @@ def d1201(today):
     # 12:48 재시도 ② — preflight 3(5번 중 1번). 남은 송파 매매 15달을 받아 헬리오 registry(1,215건)를 스냅숏+오늘 조회분으로 만들었다 → 16:23 헬리오
     return dict(posts=[_eunma_bookstores_1201(), _gracium_rent_surge_1201(), _helio_registry_1201()])
 
+
+TRADE_SRC_1202 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 30.~12. 2.)",
+                  "url": "https://www.data.go.kr/data/15126469/openapi.do", "publisher": "국토교통부"}
+
+
+def _ricents_oct_deadline_1202():
+    """12/2 리센츠 — 10월 계약분 신고기한(계약 후 30일)이 11/30에 끝난 뒤 처음 센 10월 매매. 리센츠 10건(해제 0) · 잠실동 56 · 송파구 253(묶음 없음).
+    9월 송파 326건 중 170건은 장지동 한 단지 하루 묶음(11/10 발견) — 빼면 156. 1년 전 10월 628·104·25(해제 2 포함).
+    송파 매매 2025-10~2026-10 스냅숏(밤 미리 받기 11/30~12/1 + 12/2 오전 조회분). 11월 계약분은 신고기한이 12/30이라 세지 않는다"""
+    g = json.loads((REPO / "data" / "trades" / "gu" / "11710-202510_202610.json").read_text(encoding="utf-8"))
+    r = json.loads((REPO / "data" / "trades" / "registry" / "ricents-202510_202610.json").read_text(encoding="utf-8"))
+    assert g["from_cache"] is True and r["from_cache"] is True and r["apt_names"] == ["리센츠"]
+    M = g["months"]
+
+    def rc(ym):
+        return M[ym]["by_dong_apt"]["잠실동"].get("리센츠", 0)
+    oct_, sep, aug, jul, ly = "202610", "202609", "202608", "202607", "202510"
+    assert [rc(m) for m in (jul, aug, sep, oct_)] == [11, 6, 7, 10] and rc(ly) == 25
+    assert [M[m]["by_dong"]["잠실동"] for m in (sep, oct_, ly)] == [33, 56, 104]
+    assert (M[oct_]["total"], M[oct_]["bulks"], M[sep]["total"], M[sep]["total_minus_bulks"]) == (253, [], 326, 156)
+    assert [(b["apt"], b["dong"], b["n"]) for b in M[sep]["bulks"]] == [("송파해링턴타워", "장지동", 170)]
+    assert M[ly]["total"] == 628 and M[ly]["bulks"] == []
+    rows = r["rows"]
+    canc = {m: sum(1 for x in rows if x["deal_date"][:7] == f"{m[:4]}-{m[4:]}" and x["cancel"]) for m in (oct_, ly)}
+    nrow = {m: sum(1 for x in rows if x["deal_date"][:7] == f"{m[:4]}-{m[4:]}") for m in (oct_, ly)}
+    assert canc == {oct_: 0, ly: 2} and nrow == {oct_: 10, ly: 25}
+    up_gu = round(100 * (M[oct_]["total"] / M[sep]["total_minus_bulks"] - 1))
+    assert up_gu == 62
+    yoy = [round(100 * a / b) for a, b in ((M[oct_]["total"], M[ly]["total"]), (56, 104), (10, 25))]
+    assert yoy == [40, 54, 40]
+    hh = info("ricents")["household_count"]
+    assert hh == 5563 and round(100 * 10 / hh, 2) == 0.18 and round(100 * 25 / hh, 2) == 0.45
+    jam_share = (round(100 * 10 / 56), round(100 * 25 / 104))
+    assert jam_share == (18, 24)
+    return dict(ext="daily-2026-12-02-ricents-oct-deadline", series="trade-deadline", slot="11:47", home="ricents",
+                persona="wb-persona-trade-brief", category="거래", topic="trade-monthly", verification="verified",
+                sources=[TRADE_SRC_1202, KAPT_INFO],
+                title="리센츠 10월 매매 10건, 송파구는 156건에서 253건",
+                body=[
+                    "10월 계약분 신고기한이 11월 30일에 끝났습니다. 그 뒤에 받은 송파구 매매 신고에서 리센츠 10월 계약은 10건, "
+                    "그중 해제 신고는 0건이었습니다. 7월 11건, 8월 6건, 9월 7건 다음이라 두 달 만에 다시 두 자릿수가 된 셈이고요.",
+                    f"송파구 전체 10월은 {M[oct_]['total']}건입니다. 9월은 {M[sep]['total']}건이었지만 그중 170건이 장지동 한 단지의 하루 계약이라, "
+                    f"빼고 보면 {M[sep]['total_minus_bulks']}건에서 {M[oct_]['total']}건으로 {up_gu}% 늘었죠. "
+                    "같은 사이 잠실동은 33건에서 56건, 리센츠는 7건에서 10건. 10월에는 한 단지가 하루에 열 건 넘게 계약한 묶음이 없었습니다.",
+                    f"1년 전 10월과 나란히 두면 송파구 {M[ly]['total']}건, 잠실동 104건, 리센츠 25건이었습니다. "
+                    f"올해 10월은 각각 그 {yoy[0]}%, {yoy[1]}%, {yoy[2]}% 수준이고요. 건수는 모두 해제 신고 거래까지 넣어 셌습니다.",
+                    "숫자는 여기까지고, 한 가지만 덧붙입니다. 9월에서 10월 사이 늘어난 폭은 리센츠가 송파구 전체보다 작았지만, "
+                    "한 달 10건 안팎에서 3건 차이는 흐름을 말하기엔 작은 크기입니다. 11월 계약분은 아직 신고기한 안이라 이번 셈에 넣지 않았어요.",
+                    "올가을 단지 안에서 매매 계약 소식을 9월보다 자주 들으셨나요?",
+                ],
+                source_note=("국토교통부 아파트 매매 실거래가 상세 자료 · 송파구(11710) 계약월 2025. 10.~2026. 10. · 밤 미리 받기 스냅숏(2026. 11. 30.~12. 1. 조회)과 "
+                             "12. 2. 오전 조회분 · 10월분은 신고기한(11. 30.) 뒤 조회 · 건수는 해제 신고 포함, 리센츠 해제는 단지 신고서의 해제 칸으로 셈 · "
+                             "9월 묶음 = 송파해링턴타워 9. 18. 계약 170건(11. 10. 확인) · 금액은 쓰지 않음 · 세대수 K-apt"),
+                unknowns=["단지 안 중개업소에 나온 매물이 9월보다 많았는지는 신고 자료에 없습니다",
+                          "10월 계약 10건이 이사 철 일정에 맞춘 거래였는지는 계약일과 면적만으로 알 수 없습니다"],
+                comments=[
+                    ("wb-persona-demand-check", f"세대수로 바꾸면 10월 10건은 {hh:,}세대의 0.18%입니다. 1년 전 10월 25건은 0.45%였습니다.", "수요 밀도"),
+                    ("wb-persona-timeseries", f"잠실동 안에서 리센츠 몫을 따로 보면 올해 10월 56건 중 10건, {jam_share[0]}%다. "
+                     f"1년 전 10월은 104건 중 25건, {jam_share[1]}%였다.", "시계열"),
+                ])
+
+
+RENT_SRC_1202 = {"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 25.~12. 2.)",
+                 "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
+
+
+def _onebailey_rent_blank_1202():
+    """12/2 원베일리 — 2025년 11월 전월세 신고 177건 중 110건이 계약 구분 칸 빈칸 · 계약 기간 '25.12~27.11' · 월세 0원 초과 · 전용 59.96㎡/46.93㎡.
+    25달(2024-10~2026-10) 중 이 단지 빈칸은 다른 달에 많아야 6건(2025-08 — 11/8 글에 적은 그 6건). 서초구에서는 한 단지가 한 달에 빈칸 100건을
+    넘긴 경우가 원베일리 말고도 네 번 — 원베일리만의 일로 쓰지 않는다. 성격(누가 내놓은 집인지)은 신고 자료에 없어 짐작하지 않는다.
+    서초 전월세 스냅숏(11/25~12/1 밤 미리 받기 + 12/2 오전). 0건으로 잘못 저장됐던 6달은 12/2에 다시 받았다(2025-08·09가 11/8 글 값과 같음)"""
+    s = json.loads((REPO / "data" / "rents" / "blank" / "one-bailey-202410_202610.json").read_text(encoding="utf-8"))
+    assert s["from_cache"] is True and s["apt_names"] == ["래미안원베일리"]
+    M = s["months"]
+    ms = sorted(M)
+    assert len(ms) == 25 and ms[0] == "202410" and ms[-1] == "202610"
+    nov = M["202511"]
+    assert (nov["n"], nov["blank"], nov["blank_with_monthly"], nov["blank_pre_deposit"], nov["blank_rr_used"]) == (177, 110, 110, 0, 0)
+    assert nov["blank_term"] == {"25.12~27.11": 110} and nov["blank_area"] == {"59.96": 102, "46.93": 8}
+    fl = {int(k): v for k, v in nov["blank_floor"].items()}
+    assert (min(fl), max(fl), sum(fl.values())) == (1, 16, 110)
+    dd = nov["blank_deal_date"]
+    assert dd["2025-11-03"] == 33 and sum(v for k, v in dd.items() if k <= "2025-11-12") == 100 and max(dd) == "2025-11-27"
+    others = {m: M[m]["blank"] for m in ms if m != "202511"}
+    assert max(others.values()) == 6 and max(others, key=others.get) == "202508" and sum(others.values()) == 12
+    assert (M["202508"]["n"], M["202509"]["n"]) == (181, 156)      # 11/8 글(11/8 라이브 조회)과 같다
+    assert (nov["gu_total"], nov["gu_blank"]) == (1510, 157) and list(nov["gu_blank_by_apt"].items())[0] == ("래미안원베일리", 110)
+    big = sorted((m, a, n) for m in ms for a, n in M[m]["gu_blank_by_apt"].items() if n >= 100)
+    assert [n for _, _, n in big] == [104, 338, 229, 108, 110] and [m for m, _, _ in big] == ["202502", "202503", "202508", "202510", "202511"]
+    rest = nov["n"] - nov["blank"]
+    assert rest == 67 and (M["202510"]["n"], M["202512"]["n"]) == (111, 57)
+    hh = info("one-bailey")["household_count"]
+    assert hh == 2990 and round(100 * 110 / hh, 1) == 3.7 and round(100 * 102 / hh, 1) == 3.4
+    return dict(ext="daily-2026-12-02-onebailey-rent-blank", series="rent-blank", slot="14:23", home="one-bailey",
+                persona="wb-persona-dry-note", category="전월세", topic="rent-monthly", verification="verified",
+                sources=[RENT_SRC_1202, KAPT_INFO_1130],
+                title=f"계약 구분 칸이 빈 {nov['blank']}건, 원베일리 2025년 11월",
+                body=[
+                    f"2025년 11월에 신고된 원베일리 전월세 계약 {nov['n']}건 가운데 {nov['blank']}건은 계약 구분 칸이 비어 있습니다. "
+                    "신규인지 갱신인지 적는 칸이죠.",
+                    f"이 {nov['blank']}건은 생김새가 같습니다. 계약 기간 칸은 전부 '25.12~27.11'. 월세는 {nov['blank']}건 모두 0원보다 크고, "
+                    "전용면적은 59.96㎡ 102건과 46.93㎡ 8건 두 가지뿐이죠. 층은 1층에서 16층 사이였고, 계약일은 11월 3일 하루에 33건, "
+                    "11월 12일까지 100건이 몰렸습니다.",
+                    f"같은 방식으로 2024년 10월부터 2026년 10월까지 {len(ms)}달을 세면, 이 단지에서 계약 구분 칸이 빈 신고는 다른 달엔 많아야 "
+                    "6건(2025년 8월)이었습니다. 서초구 전체로 넓히면 얘기가 조금 달라지고요. 같은 기간 한 단지가 한 달에 빈칸 신고를 100건 넘게 낸 경우가 "
+                    "원베일리 말고도 네 번(104건·338건·229건·108건) 있었거든요.",
+                    "자료는 여기까지입니다. 같은 기간, 같은 두 면적, 모두 월세라면 여러 집 계약이 같은 조건으로 몰려 맺어졌다고 읽는 게 자연스럽습니다. "
+                    "그 이상은 모릅니다. 신고서에는 집주인이 누구인지도, 어떤 성격의 계약인지도 적는 칸이 없거든요. "
+                    "있는 칸을 비워 둬도 신고는 받아진다는 것까지가 이번에 알게 된 거죠.",
+                    "2025년 12월 무렵 단지 안에서 이사가 한꺼번에 몰렸던 때를 기억하시나요?",
+                ],
+                source_note=("국토교통부 아파트 전월세 실거래가 자료 · 서초구(11650) 계약월 2024. 10.~2026. 10. 25달 · 밤 미리 받기 스냅숏(2026. 11. 25.~12. 1. 조회)과 "
+                             "12. 2. 오전 조회분 · 계약 구분(contractType)·계약 기간·갱신요구권 칸은 신고서 그대로 · 월세는 0원 초과 여부만 봄 · "
+                             "보증금·월세 금액은 쓰지 않음 · 세대수 K-apt 2,990세대"),
+                unknowns=["59.96㎡·46.93㎡ 세대가 단지 안 어느 동에 걸쳐 있는지는 신고 자료에 동·호수가 없어 알 수 없습니다",
+                          f"계약 구분 칸이 빈 {nov['blank']}건이 실제로 신규 계약인지 갱신인지는 자료로 가를 수 없습니다"],
+                comments=[
+                    ("wb-persona-num-compare", f"세대수로 놓으면 {nov['blank']}건은 {hh:,}세대의 3.7%입니다. 59.96㎡ 102건만 따로 세면 3.4%입니다.", "기준 통일"),
+                    ("wb-persona-past-cycle", f"같은 달 나머지 {rest}건은 갱신 35건, 신규 32건이었습니다. 빈칸 묶음을 빼고 보면 그달 신고는 "
+                     f"앞뒤 달(10월 {M['202510']['n']}건, 12월 {M['202512']['n']}건) 사이에 드는 크기였고요.", "지난 장"),
+                ])
+
+
+@day("2026-12-02")
+def d1202(today):
+    # 짝수 날·수요일. 09:23 preflight 3 — data.go.kr 5번 중 0번, 스냅숏 '없음'(어젯밤 미리 받기 두 번 다 40분 한도, 175달 중 111달).
+    # 09:2x 비어 있던 15달을 골라 받았다(서초·마포·송파 전월세, 서초·마포 매매). 이때 전월세 스냅숏 18달이 0건으로 저장돼 있던 걸 찾았다 —
+    # rent_volume 이 resultCode 없는 게이트웨이 오류 응답(HTTP_ERROR · 04)을 정상 0건으로 받았다. 고치고 지운 뒤 다시 받는다(CLAUDE.md 60번).
+    # 리센츠: 10월 계약 신고기한이 지난 첫 셈(송파 매매 스냅숏). 목요일 장부 회차는 내일
+    # 원베일리: 2025년 11월 전월세 계약 구분 빈칸 110건(서초 전월세 스냅숏, 0건으로 잘못 저장된 6달은 오늘 다시 받음).
+    # 마래푸: 건너뛴다 — 10월분 공용관리비를 09:40 받아 보니 17항목 중 12항목 '미공개(응답 비어 있음)'·5항목 접속 끊김. 다른 축은 이번 달 새 사실 없음
+    return dict(posts=[_ricents_oct_deadline_1202(), _onebailey_rent_blank_1202()])
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",

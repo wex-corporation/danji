@@ -1,0 +1,741 @@
+{
+ "slug": "one-bailey",
+ "lawd_cd": "11650",
+ "apt_names": [
+  "래미안원베일리"
+ ],
+ "fetched_at": "2026-11-25T23:50:57+09:00",
+ "from_cache": true,
+ "source": "국토교통부 아파트 전월세 실거래가 자료(공공데이터포털 15058017, getRTMSDataSvcAptRent)",
+ "note": "계약 구분 칸이 빈 계약만 따로. 보증금·월세 금액은 저장하지 않는다(blank_with_monthly = 월세 0원 초과 건수)",
+ "months": {
+  "202410": {
+   "n": 15,
+   "blank": 1,
+   "blank_term": {
+    "": 1
+   },
+   "blank_area": {
+    "84.99": 1
+   },
+   "blank_floor": {
+    "29": 1
+   },
+   "blank_with_monthly": 1,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {
+    "2024-10-25": 1
+   },
+   "gu_total": 1253,
+   "gu_blank": 48,
+   "gu_blank_by_apt": {
+    "서초더샵포레": 4,
+    "래미안 리더스원": 4,
+    "반포써밋": 3,
+    "반포래미안아이파크": 2,
+    "반포미도": 2,
+    "서초센트럴IPARK": 2,
+    "롯데캐슬아르떼": 1,
+    "반포자이": 1,
+    "서초포레스타2단지": 1,
+    "반포르엘": 1
+   }
+  },
+  "202411": {
+   "n": 14,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1200,
+   "gu_blank": 44,
+   "gu_blank_by_apt": {
+    "반포써밋": 3,
+    "서초힐스": 3,
+    "래미안 리더스원": 3,
+    "서초더샵포레": 2,
+    "신반포4": 2,
+    "반포래미안아이파크": 2,
+    "반포리체": 2,
+    "래미안서초에스티지": 2,
+    "반포자이": 2,
+    "서초그랑자이": 1
+   }
+  },
+  "202412": {
+   "n": 10,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1359,
+   "gu_blank": 54,
+   "gu_blank_by_apt": {
+    "디에이치반포라클라스": 4,
+    "서초힐스": 4,
+    "반포써밋": 4,
+    "반포자이": 3,
+    "동아": 2,
+    "삼풍아파트": 2,
+    "방배2차현대홈타운": 2,
+    "아크로리버뷰신반포": 2,
+    "반포미도": 2,
+    "반포푸르지오": 2
+   }
+  },
+  "202501": {
+   "n": 7,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1160,
+   "gu_blank": 54,
+   "gu_blank_by_apt": {
+    "래미안신반포팰리스": 3,
+    "아크로리버파크": 2,
+    "삼풍아파트": 2,
+    "방배우성": 2,
+    "반포리체": 2,
+    "반포미도": 2,
+    "DK밸리뷰시티": 2,
+    "신반포2": 2,
+    "서초네이처힐6단지": 2,
+    "서초래미안": 2
+   }
+  },
+  "202502": {
+   "n": 15,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1511,
+   "gu_blank": 290,
+   "gu_blank_by_apt": {
+    "래미안 리더스원": 104,
+    "반포센트럴자이": 36,
+    "서초네이처힐3단지": 22,
+    "래미안서초에스티지": 13,
+    "서초네이처힐5단지": 12,
+    "반포래미안아이파크": 8,
+    "서초포레스타2단지": 6,
+    "서초더샵포레": 5,
+    "래미안신반포팰리스": 5,
+    "서초푸르지오써밋": 5
+   }
+  },
+  "202503": {
+   "n": 13,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1700,
+   "gu_blank": 434,
+   "gu_blank_by_apt": {
+    "서초네이처힐3단지": 338,
+    "서초포레스타2단지": 10,
+    "서초네이처힐4단지": 7,
+    "서초포레스타3단지": 7,
+    "메이플자이": 4,
+    "서초힐스": 4,
+    "삼풍아파트": 3,
+    "서초더샵포레": 3,
+    "서초네이처힐6단지": 3,
+    "서초네이처힐2단지": 3
+   }
+  },
+  "202504": {
+   "n": 13,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1444,
+   "gu_blank": 179,
+   "gu_blank_by_apt": {
+    "서초네이처힐6단지": 85,
+    "서초네이처힐3단지": 11,
+    "서초네이처힐5단지": 8,
+    "서초포레스타5단지": 6,
+    "서초더샵포레": 5,
+    "서초네이처힐2단지": 4,
+    "메이플자이": 3,
+    "신반포2": 3,
+    "서초푸르지오써밋": 3,
+    "반포자이": 3
+   }
+  },
+  "202505": {
+   "n": 39,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1547,
+   "gu_blank": 137,
+   "gu_blank_by_apt": {
+    "신반포자이": 31,
+    "래미안 리더스원": 12,
+    "래미안서초에스티지": 9,
+    "서초네이처힐6단지": 7,
+    "반포센트럴자이": 7,
+    "메이플자이": 5,
+    "서초네이처힐3단지": 4,
+    "서초포레스타6단지": 3,
+    "신반포2": 3,
+    "서초포레스타3단지": 3
+   }
+  },
+  "202506": {
+   "n": 78,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1710,
+   "gu_blank": 120,
+   "gu_blank_by_apt": {
+    "서초포레스타6단지": 30,
+    "메이플자이": 13,
+    "반포리체": 8,
+    "서초네이처힐3단지": 8,
+    "래미안 리더스원": 8,
+    "서초힐스": 4,
+    "반포자이": 4,
+    "동아": 4,
+    "래미안퍼스티지": 2,
+    "한신서래": 2
+   }
+  },
+  "202507": {
+   "n": 120,
+   "blank": 1,
+   "blank_term": {
+    "": 1
+   },
+   "blank_area": {
+    "59.96": 1
+   },
+   "blank_floor": {
+    "1": 1
+   },
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {
+    "2025-07-22": 1
+   },
+   "gu_total": 1716,
+   "gu_blank": 75,
+   "gu_blank_by_apt": {
+    "메이플자이": 11,
+    "서초네이처힐3단지": 9,
+    "신반포자이": 5,
+    "서초네이처힐1단지": 5,
+    "서초포레스타6단지": 4,
+    "반포자이": 3,
+    "서초포레스타2단지": 3,
+    "아크로리버파크": 2,
+    "래미안퍼스티지": 2,
+    "서초그랑자이": 2
+   }
+  },
+  "202508": {
+   "n": 181,
+   "blank": 6,
+   "blank_term": {
+    "": 6
+   },
+   "blank_area": {
+    "59.96": 3,
+    "84.93": 1,
+    "84.96": 1,
+    "84.95": 1
+   },
+   "blank_floor": {
+    "3": 1,
+    "16": 1,
+    "17": 1,
+    "19": 1,
+    "23": 1,
+    "28": 1
+   },
+   "blank_with_monthly": 3,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {
+    "2025-08-02": 1,
+    "2025-08-05": 1,
+    "2025-08-09": 1,
+    "2025-08-23": 1,
+    "2025-08-25": 1,
+    "2025-08-27": 1
+   },
+   "gu_total": 1852,
+   "gu_blank": 364,
+   "gu_blank_by_apt": {
+    "서초포레스타2단지": 229,
+    "반포르엘": 40,
+    "신반포르엘": 12,
+    "래미안원베일리": 6,
+    "서초네이처힐3단지": 6,
+    "서초네이처힐1단지": 6,
+    "메이플자이": 4,
+    "래미안퍼스티지": 4,
+    "서초더샵포레": 4,
+    "서초네이처힐5단지": 4
+   }
+  },
+  "202509": {
+   "n": 156,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1444,
+   "gu_blank": 91,
+   "gu_blank_by_apt": {
+    "방배그랑자이": 13,
+    "서초네이처힐5단지": 10,
+    "반포써밋": 6,
+    "서초포레스타7단지": 5,
+    "신반포자이": 4,
+    "삼풍아파트": 4,
+    "서초그랑자이": 3,
+    "서초포레스타2단지": 3,
+    "반포래미안아이파크": 3,
+    "반포리체": 2
+   }
+  },
+  "202510": {
+   "n": 111,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1456,
+   "gu_blank": 215,
+   "gu_blank_by_apt": {
+    "서초그랑자이": 108,
+    "서초네이처힐3단지": 13,
+    "서초포레스타2단지": 12,
+    "서초네이처힐4단지": 8,
+    "반포르엘": 8,
+    "래미안원페를라": 6,
+    "반포써밋": 5,
+    "반포래미안아이파크": 5,
+    "래미안서초에스티지S": 4,
+    "신반포자이": 4
+   }
+  },
+  "202511": {
+   "n": 177,
+   "blank": 110,
+   "blank_term": {
+    "25.12~27.11": 110
+   },
+   "blank_area": {
+    "59.96": 102,
+    "46.93": 8
+   },
+   "blank_floor": {
+    "1": 4,
+    "2": 10,
+    "3": 6,
+    "4": 10,
+    "5": 13,
+    "6": 7,
+    "7": 17,
+    "8": 8,
+    "9": 8,
+    "10": 3,
+    "11": 5,
+    "12": 3,
+    "13": 1,
+    "14": 7,
+    "15": 6,
+    "16": 2
+   },
+   "blank_with_monthly": 110,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {
+    "2025-11-03": 33,
+    "2025-11-04": 8,
+    "2025-11-05": 6,
+    "2025-11-06": 16,
+    "2025-11-07": 9,
+    "2025-11-08": 1,
+    "2025-11-09": 5,
+    "2025-11-10": 11,
+    "2025-11-11": 6,
+    "2025-11-12": 5,
+    "2025-11-14": 1,
+    "2025-11-17": 2,
+    "2025-11-18": 1,
+    "2025-11-19": 1,
+    "2025-11-20": 1,
+    "2025-11-22": 2,
+    "2025-11-24": 1,
+    "2025-11-27": 1
+   },
+   "gu_total": 1510,
+   "gu_blank": 157,
+   "gu_blank_by_apt": {
+    "래미안원베일리": 110,
+    "래미안원페를라": 4,
+    "반포래미안아이파크": 4,
+    "서초네이처힐4단지": 4,
+    "서초포레스타2단지": 4,
+    "서초네이처힐3단지": 3,
+    "디아레나서초": 2,
+    "메이플자이": 2,
+    "서초더샵포레": 1,
+    "롯데캐슬갤럭시(50-1)": 1
+   }
+  },
+  "202512": {
+   "n": 57,
+   "blank": 1,
+   "blank_term": {
+    "25.12~27.11": 1
+   },
+   "blank_area": {
+    "59.96": 1
+   },
+   "blank_floor": {
+    "8": 1
+   },
+   "blank_with_monthly": 1,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {
+    "2025-12-01": 1
+   },
+   "gu_total": 1521,
+   "gu_blank": 38,
+   "gu_blank_by_apt": {
+    "서초그랑자이": 4,
+    "래미안원페를라": 4,
+    "반포자이": 3,
+    "반포리체": 2,
+    "반포힐스테이트": 2,
+    "래미안 리더스원": 2,
+    "진흥아파트": 1,
+    "동아": 1,
+    "반포미도2차아파트": 1,
+    "서초한빛삼성": 1
+   }
+  },
+  "202601": {
+   "n": 33,
+   "blank": 1,
+   "blank_term": {
+    "": 1
+   },
+   "blank_area": {
+    "84.99": 1
+   },
+   "blank_floor": {
+    "21": 1
+   },
+   "blank_with_monthly": 1,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {
+    "2026-01-05": 1
+   },
+   "gu_total": 1340,
+   "gu_blank": 40,
+   "gu_blank_by_apt": {
+    "DK밸리뷰시티": 3,
+    "아남": 2,
+    "반포미도2차아파트": 2,
+    "서초힐스": 2,
+    "신반포4": 2,
+    "방배아이파크": 1,
+    "현대멤피스": 1,
+    "경남아너스빌201동": 1,
+    "서초더샵포레": 1,
+    "한신": 1
+   }
+  },
+  "202602": {
+   "n": 27,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1121,
+   "gu_blank": 19,
+   "gu_blank_by_apt": {
+    "서초푸르지오써밋": 1,
+    "반포미도": 1,
+    "신반포20": 1,
+    "서초꽃마을주얼리": 1,
+    "반포써밋": 1,
+    "유원서초": 1,
+    "반포센트럴자이": 1,
+    "한신로얄": 1,
+    "서초네이처힐7단지": 1,
+    "방배1차현대홈타운": 1
+   }
+  },
+  "202603": {
+   "n": 22,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1067,
+   "gu_blank": 32,
+   "gu_blank_by_apt": {
+    "삼풍아파트": 2,
+    "반포미도": 2,
+    "래미안원페를라": 2,
+    "반포센트럴자이": 2,
+    "더샵서초": 2,
+    "서초힐스": 2,
+    "반포자이": 2,
+    "자현유하우스": 2,
+    "래미안퍼스티지": 1,
+    "디에이치방배": 1
+   }
+  },
+  "202604": {
+   "n": 18,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1014,
+   "gu_blank": 29,
+   "gu_blank_by_apt": {
+    "디에이치방배": 2,
+    "삼풍아파트": 2,
+    "동아": 2,
+    "방배1차현대홈타운": 2,
+    "반포르엘": 2,
+    "서초푸르지오써밋": 1,
+    "자현유하우스": 1,
+    "래미안 리더스원": 1,
+    "반포써밋": 1,
+    "서초네이처힐7단지": 1
+   }
+  },
+  "202605": {
+   "n": 34,
+   "blank": 2,
+   "blank_term": {
+    "": 2
+   },
+   "blank_area": {
+    "84.94": 1,
+    "59.96": 1
+   },
+   "blank_floor": {
+    "21": 1,
+    "24": 1
+   },
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {
+    "2026-05-20": 1,
+    "2026-05-26": 1
+   },
+   "gu_total": 1041,
+   "gu_blank": 32,
+   "gu_blank_by_apt": {
+    "래미안원베일리": 2,
+    "진흥아파트": 2,
+    "방배마에스트로": 2,
+    "서초그랑자이": 2,
+    "동아": 2,
+    "우성": 2,
+    "코오롱": 2,
+    "래미안서초에스티지": 1,
+    "서초래미안": 1,
+    "서초한일": 1
+   }
+  },
+  "202606": {
+   "n": 22,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1299,
+   "gu_blank": 28,
+   "gu_blank_by_apt": {
+    "호반써밋양재": 10,
+    "디에이치반포라클라스": 2,
+    "반포미도2차아파트": 2,
+    "서초푸르지오써밋": 2,
+    "현대홈타운": 1,
+    "반포자이": 1,
+    "서초롯데캐슬프레지던트": 1,
+    "서초포레스타6단지": 1,
+    "롯데캐슬아르떼": 1,
+    "오티에르신반포": 1
+   }
+  },
+  "202607": {
+   "n": 28,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1208,
+   "gu_blank": 29,
+   "gu_blank_by_apt": {
+    "호반써밋양재": 10,
+    "디에이치방배": 4,
+    "삼풍아파트": 3,
+    "서초더샵포레": 1,
+    "서초그랑자이": 1,
+    "반포리체": 1,
+    "서초래미안": 1,
+    "현대동궁아파트": 1,
+    "반포래미안아이파크": 1,
+    "반포써밋": 1
+   }
+  },
+  "202608": {
+   "n": 19,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1031,
+   "gu_blank": 18,
+   "gu_blank_by_apt": {
+    "디에이치방배": 3,
+    "방배그랑자이": 2,
+    "삼풍아파트": 2,
+    "서초네이처힐3단지": 1,
+    "서초그랑자이": 1,
+    "래미안 리더스원": 1,
+    "동아": 1,
+    "양재리본타워2단지": 1,
+    "서초삼성래미안": 1,
+    "DK밸리뷰시티": 1
+   }
+  },
+  "202609": {
+   "n": 16,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 869,
+   "gu_blank": 16,
+   "gu_blank_by_apt": {
+    "디에이치방배": 5,
+    "서초래미안": 1,
+    "오티에르신반포": 1,
+    "반포써밋": 1,
+    "방배한화": 1,
+    "urbanplace": 1,
+    "서리풀e편한세상": 1,
+    "동원베네스트아파트": 1,
+    "신반포자이": 1,
+    "DK밸리뷰시티": 1
+   }
+  },
+  "202610": {
+   "n": 15,
+   "blank": 0,
+   "blank_term": {},
+   "blank_area": {},
+   "blank_floor": {},
+   "blank_with_monthly": 0,
+   "blank_pre_deposit": 0,
+   "blank_rr_used": 0,
+   "blank_deal_date": {},
+   "gu_total": 1097,
+   "gu_blank": 11,
+   "gu_blank_by_apt": {
+    "래미안 리더스원": 3,
+    "삼풍아파트": 2,
+    "서초네이처힐5단지": 1,
+    "삼호1동~3동": 1,
+    "반포써밋": 1,
+    "서초힐스": 1,
+    "신영체르니": 1,
+    "서초롯데캐슬프레지던트": 1
+   }
+  }
+ }
+}

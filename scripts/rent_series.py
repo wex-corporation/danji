@@ -104,6 +104,46 @@ def gu_dongs(lawd, a, b, from_cache=False):
     return out
 
 
+def blank_block(slug, a, b, from_cache=False):
+    """계약 구분 칸(contractType)이 빈 계약을 달마다 — 계약 기간·면적·층·월세 여부·계약일 분포.
+
+    12/2: 원베일리 2025년 11월 177건 중 110건이 계약 구분 빈칸 · 계약 기간 '25.12~27.11' · 월세 붙음 · 전용 59.96㎡/46.93㎡였다.
+    같은 달 구 전체에서 빈칸 계약이 어느 단지에 몰렸는지도 함께 남긴다. 금액은 저장하지 않는다"""
+    from collections import Counter
+    lawd, names = TARGET[slug]
+    key = None if from_cache else rv.service_key()
+    months = {}
+    for ym in month_range(a, b):
+        all_rows = fetch_month(key, lawd, ym, from_cache)
+        rows = [r for r in all_rows if r["apt"] in names]
+        bl = [r for r in rows if not r["contract_type"]]
+        gb = [r for r in all_rows if not r["contract_type"]]
+        months[ym] = {
+            "n": len(rows), "blank": len(bl),
+            "blank_term": dict(Counter(r["contract_term"] for r in bl).most_common()),
+            "blank_area": {f"{k:.2f}": v for k, v in Counter(r["area_m2"] for r in bl).most_common()},
+            "blank_floor": dict(sorted(Counter(r["floor"] for r in bl if r["floor"] is not None).items())),
+            "blank_with_monthly": sum(1 for r in bl if apicache.has_monthly(r)),
+            "blank_pre_deposit": sum(1 for r in bl if apicache.pre_deposit_filled(r)),
+            "blank_rr_used": sum(1 for r in bl if r["use_rr_right"] == "사용"),
+            "blank_deal_date": dict(sorted(Counter(r["deal_date"] for r in bl).items())),
+            "gu_total": len(all_rows), "gu_blank": len(gb),
+            "gu_blank_by_apt": dict(Counter(r["apt"] for r in gb).most_common(10)),
+        }
+        if not from_cache:
+            time.sleep(0.2)
+    out = REPO / "data" / "rents" / "blank" / f"{slug}-{a}_{b}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({
+        "slug": slug, "lawd_cd": lawd, "apt_names": sorted(names),
+        "fetched_at": apicache.fetched_at(from_cache), "from_cache": from_cache,
+        "source": "국토교통부 아파트 전월세 실거래가 자료(공공데이터포털 15058017, getRTMSDataSvcAptRent)",
+        "note": "계약 구분 칸이 빈 계약만 따로. 보증금·월세 금액은 저장하지 않는다(blank_with_monthly = 월세 0원 초과 건수)",
+        "months": months,
+    }, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description="전월세 신고 계약월별 건수")
     ap.add_argument("--complex", choices=sorted(TARGET))
@@ -112,7 +152,12 @@ def main():
     ap.add_argument("--to", dest="b", required=True)
     ap.add_argument("--from-cache", action="store_true",
                     help="data.go.kr 이 끊긴 날 — 밤에 받아 둔 스냅숏(data/.apicache)만 읽는다. 확인일은 스냅숏 조회일")
+    ap.add_argument("--blank", action="store_true", help="--complex 와 함께 — 계약 구분 칸이 빈 계약만 따로 센다(data/rents/blank/)")
     a = ap.parse_args()
+    if a.blank:
+        print(blank_block(a.complex, a.a, a.b, a.from_cache).relative_to(REPO))
+        apicache.note_cache(a.from_cache)
+        return 0
     if a.gu:
         print(gu_dongs(a.gu, a.a, a.b, a.from_cache).relative_to(REPO))
         apicache.note_cache(a.from_cache)

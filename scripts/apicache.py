@@ -83,6 +83,10 @@ def load(kind, lawd, ym):
         raise CacheMiss(f"스냅숏 없음: {kind} {lawd} {ym} — 밤 작업(prefetch.py)이 받지 못한 달이다")
     with gzip.open(p, "rt", encoding="utf-8") as f:
         d = json.load(f)
+    if kind == "rent" and not d["rows"]:
+        # 12/2: 게이트웨이 오류가 0건으로 저장된 달이 18개 있었다(rent_volume 이 resultCode 없는 응답을 통과시켰다).
+        # 서울 구 하나의 한 달 전월세 신고가 0건일 수는 없다 — 그런 스냅숏은 없는 것으로 본다
+        raise CacheMiss(f"스냅숏이 0건: {kind} {lawd} {ym} — 오류 응답이 저장된 것으로 보고 쓰지 않는다")
     USED.append(d["fetched_at"])
     return d["total"], d["rows"]
 

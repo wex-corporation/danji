@@ -85,8 +85,10 @@ def fetch(key, lawd_cd, ymd, rows=1000):
     except ET.ParseError as exc:
         raise TradeError(f"응답 파싱 실패: {raw[:150]}") from exc
     code = (root.findtext(".//resultCode") or "").strip()
-    if code and code not in ("00", "000"):
-        raise TradeError(f"{root.findtext('.//resultMsg')} ({code})")
+    if code not in ("00", "000"):
+        # 12/2: 게이트웨이 오류(HTTP_ERROR · returnReasonCode 04)는 resultCode 가 없다 — 0건으로 받지 않는다
+        why = root.findtext(".//resultMsg") or root.findtext(".//returnAuthMsg") or root.findtext(".//errMsg") or raw[:80]
+        raise TradeError(f"정상 응답 아님: {why} ({code or root.findtext('.//returnReasonCode') or '코드 없음'})")
 
     out = []
     for it in root.findall(".//item"):
