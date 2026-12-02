@@ -155,7 +155,23 @@ def main():
     if failed:
         return 1
     if a.verify:
-        ok = verify(group, prev)
+        # 12/2 밤: 71달을 다 받고 검증의 라이브 조회에서 Connection reset 으로 traceback 을 내고 죽었다(종료 1, status 에 결과 없음).
+        # 검증은 끊기면 1분 쉬고 세 번까지 다시 하고, 그래도 안 되면 '검증 못 함'으로 남긴다(verified None — 스냅숏은 그대로 쓸 수 있다)
+        ok = None
+        for attempt in range(1, 4):
+            try:
+                ok = verify(group, prev)
+                break
+            except Exception as e:  # noqa: BLE001 — 끊김·응답 오류
+                print(f"검증 라이브 조회 끊김 {attempt}/3 — {type(e).__name__}: {str(e)[:100]}", flush=True)
+                if attempt < 3:
+                    time.sleep(PAUSE)
+        if ok is None:
+            status["verified"] = None
+            status["verify_error"] = "라이브 조회 세 번 끊김 — 검증 못 함(스냅숏은 다 받음)"
+            (apicache.DIR / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            print("검증 못 함 — 스냅숏은 다 받았다", flush=True)
+            return 1
         status["verified"] = ok
         (apicache.DIR / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         return 0 if ok else 5
