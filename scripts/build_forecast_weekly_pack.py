@@ -354,6 +354,91 @@ def w1119(w, prev, weeks):
                    "하방 시나리오")])
 
 
+@week("2026-12-03")
+def w1203(w, prev, weeks):
+    # 11/26 장부 글은 게시 키가 없어 나가지 않았다(대표님께 소급 여부를 여쭌 상태). 판정 줄은 11/26 예측을 그대로 판정한다.
+    # 11/26 예측은 넷 맞고 하나(마포) 빗나갔다. 마포구 11/30 기준 -0.01% — 이어 본 25주 중 처음 0 아래, 서울도 처음
+    rs = {g: R(prev, g) for g in E.DISTRICTS}
+    assert [g for g in E.DISTRICTS if not rs[g]["consensus_hit"]] == ["마포"] and rs["마포"]["value"] == -0.01
+    rh, rn = B.running(weeks, w["published"])
+    assert (rh, rn) == (76, 85)
+    misses = B.misses_upto(weeks, w["published"])
+    assert len(misses) == 9 and all(m[3] == "up" for m in misses) and misses[-1] == ("2026-11-26", "마포", 0.9, "up")
+    from build_newagent_pack import releases, series
+    rels = releases(w["published"])
+    ser, W = series(rels)
+    assert len(rels) == 20 and len(W) == 25 and (W[0], W[-1]) == ("6.15", "11.30")
+    S = lambda g, k, x: ser[(g, k, x)]  # noqa: E731
+    # 마포구 매매: 25주 중 처음 0 아래. 10/26 기준 주부터 여섯 주 숫자가 한 주도 빠짐없이 작아졌다
+    mp = [S("마포", "sale", x) for x in W]
+    assert mp[-1] == -0.01 and all(v > 0 for v in mp[:-1])
+    six = mp[-6:]
+    assert W[-6] == "10.26" and six == [0.27, 0.25, 0.10, 0.04, 0.02, -0.01] and all(a > b for a, b in zip(six, six[1:]))
+    # 서울 전체도 25주 중 처음 0 아래(한 주 전 +0.01%)
+    sl = [S("서울", "sale", x) for x in W]
+    assert (sl[-2], sl[-1]) == (0.01, -0.01) and all(v > 0 for v in sl[:-1])
+    gus = list(rels[-1]["gu"])
+    neg = lambda x: {g for g in gus if S(g, "sale", x) < 0}  # noqa: E731
+    assert len(neg("11.23")) == 9 and len(neg("11.30")) == 8
+    assert neg("11.23") - neg("11.30") == {"광진", "영등포"} and neg("11.30") - neg("11.23") == {"마포"}
+    ss = [S("송파", "sale", x) for x in W]
+    assert ss[-1] == -0.57 == min(ss) and ss.count(-0.57) == 1
+    gd = [S("강동", "sale", x) for x in W]
+    assert gd[-4:] == [-0.01, -0.01, -0.03, -0.05] and gd[-5] > 0
+    # 전세: 11/30 기준 내린 구는 성동·용산·동작 셋. 마포구 전세는 25주 내내 올랐다(가장 작은 오름 +0.06%)
+    assert sorted(g for g in gus if S(g, "jeonse", "11.30") < 0) == sorted(["성동", "용산", "동작"])
+    mj = [S("마포", "jeonse", x) for x in W]
+    assert all(v > 0 for v in mj) and min(mj) == 0.06 and mj[-1] == 0.15
+    # 오른다 확률 0.7: 다섯 번째. 앞의 네 번은 모두 빗나갔고, 넷 다 그 구가 처음 내린 주가 마지막 입력이었다. 이번 마포도 같은 모양
+    p07 = [(d, g) for d, wk in weeks.items() if d <= w["published"] for g in E.DISTRICTS
+           if F(wk, g)["p"] == 0.7 and F(wk, g)["consensus"] == "up"]
+    assert p07 == [("2026-08-13", "서초"), ("2026-08-13", "강남"), ("2026-09-10", "송파"), ("2026-11-12", "강동"), ("2026-12-03", "마포")]
+    for d, g in p07:
+        iv = [v for _, v in F(weeks[d], g)["inputs"]]
+        assert iv[-1] < 0 < iv[-2] and all(v > 0 for v in iv[:-1])
+        if d < w["published"]:
+            assert R(weeks[d], g)["consensus_hit"] is False
+    assert (S("마포", "sale", "9.21"), S("마포", "sale", "10.26")) == (0.06, 0.27) and min(v for v in mp if v > 0) == 0.02
+    mf = F(w, "마포")
+    assert [v for _, v in mf["inputs"]] == [0.10, 0.04, 0.02, -0.01] and mf["p"] == 0.7 and mf["tally"] == {"up": 6, "down": 0, "hold": 0}
+    # 마켓(장부와 별개): 12/7 주 판은 12명 전부. 마래푸 판은 12표 모두 오른다
+    mk = E.market_panel("2026-12-07")
+    sent = [json.loads(line) for line in (REPO / "data" / "forecast" / "market-votes.jsonl").read_text(encoding="utf-8").splitlines()]
+    mv = [v["side"] for v in sent if v["_week"] == "2026-12-07" and v["complex_external_id"] == "cx-mapo-raemian-prugio"]
+    assert len(mk) == 12 and mv == ["up"] * 12
+    return dict(
+        home="mapo-raemian-prugio",
+        title="마포구 -0.01%, 25주 만에 처음 0 아래",
+        lead=(f"11월 30일 기준 주 마포구 매매가 {p(mp[-1])}였어요. 7월 23일 발표부터 이어 붙인 {len(W)}주(6월 15일~11월 30일 기준 주)에서 "
+              "마포구가 0 아래로 내려간 건 처음입니다."),
+        story=(f"오름폭은 10월 26일 기준 주부터 한 주도 빠짐없이 작아졌어요. 여섯 주 숫자가 {', '.join(p(v) for v in six)}입니다. "
+               f"다음 주 예측의 입력이 되는 네 칸은 그 가운데 마지막 넷({ins(w, '마포')})이고요.\n\n"
+               f"서울 전체도 11월 30일 기준 {p(sl[-1])}로, 한 주 전 {p(sl[-2])}에서 내려와 이어 본 {len(W)}주 중 처음 0 아래였습니다. "
+               f"매매가 내린 구는 11월 23일 기준 아홉 곳에서 11월 30일 기준 여덟 곳이 됐는데, 광진·영등포가 빠지고 마포가 들어온 숫자예요. "
+               f"송파구는 {p(ss[-1])}로 {len(W)}주 중 가장 크게 내렸고, 강동구는 네 주째 내림({p(gd[-1])})입니다. "
+               "전세가 내린 구는 성동·용산·동작 세 곳이었어요.\n\n"
+               f"장부와 따로 굴러가는 단지 예측 마켓에서는 다음 주 판에 {len(mk)}명이 표를 냈고, "
+               f"마포래미안푸르지오 판은 {len(mv)}표가 한 표도 빠짐없이 오른다예요."),
+        reading=("발표에서 확인되는 숫자는 여기까지예요. 장부를 넘겨 보면 눈에 걸리는 게 있어요. "
+                 f"지금까지 빗나간 {len(misses)}번은 하나같이 오른다 쪽 예측이 내린 주를 만난 경우였고, "
+                 "오른다 확률 0.7은 장부에 다섯 번 찍혔는데 이번 마포구가 다섯 번째예요. "
+                 "먼저 나온 네 번(8월 13일 서초·강남, 9월 10일 송파, 11월 12일 강동)은 결과가 모두 내림이었고, "
+                 "입력을 펼쳐 보면 넷 다 앞 세 칸이 플러스, 마지막 한 칸이 그 구의 첫 마이너스였습니다. 마포구의 이번 네 칸도 똑같이 생겼어요. "
+                 "그래도 네 번짜리 기록이라 다섯 번째 결과를 짐작할 근거로 삼기는 어렵습니다. "
+                 "이건 마포구 전체의 지수이고, 마포래미안푸르지오 한 단지에서 무슨 일이 있었는지는 이 표가 알려 주지 않아요."),
+        question="마포구 숫자가 처음 0 아래로 간 주, 아현동 분위기도 달라졌나요?",
+        unknowns=["마포구 안에서 어느 동이 이번 주 내림을 만들었는지는 보도자료 표에 나오지 않는다",
+                  "11월 30일 기준 주에 맺은 마포래미안푸르지오 계약은 신고기한이 남아 있어 이 발표와 맞춰 볼 수 없다"],
+        comments=[("wb-persona-past-cycle",
+                   f"마포구 매매가 작게 오른 주가 처음은 아닙니다. 9월 21일 기준 {p(S('마포', 'sale', '9.21'))}까지 줄었다가 "
+                   f"10월 26일 기준 {p(S('마포', 'sale', '10.26'))}로 다시 커진 적이 있습니다. 0 아래 칸은 이어 본 {len(W)}주 중 이번이 처음이고요.",
+                   "지난 장"),
+                  ("wb-persona-num-compare",
+                   f"같은 잣대로 전세 칸을 보면 마포구는 11월 30일 기준 {p(mj[-1])}입니다. 이어 본 {len(W)}주 동안 한 번도 내리지 않았고, "
+                   f"가장 작은 오름도 {p(min(mj))}였어요. 매매 칸이 0 아래로 간 주에 전세 칸은 그대로 올랐습니다.",
+                   "같은 잣대")])
+
+
 def build(pub, ignore_cap, at=None, offline=False, backfill=False):
     led = json.loads(B.LEDGER.read_text(encoding="utf-8"))
     weeks = {w["published"]: w for w in led["weeks"] if w["published"] <= pub}
