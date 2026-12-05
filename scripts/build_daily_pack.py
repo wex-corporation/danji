@@ -3173,6 +3173,147 @@ def d1204(today):
     # 마래푸: 10월분 관리비를 다시 받아 보고(라이브), 안 되면 건너뛴다 — 이번 달 다른 축은 커밋된 캐시로 새 사실이 약하다
     return dict(posts=[_ricents_rent_oct_1204(), _ob_pet_1204()])
 
+
+SRC_1205_RENT = {"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 26.~12. 5.)",
+                 "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
+
+
+def _helio_rent_end_1205():
+    """12/5 헬리오 — 전월세 신고(2024-10~2026-10 계약 25달, 송파 스냅숏 11/26~12/5 조회)의 '계약 기간' 칸을 끝나는 달로 다시 센 것.
+    4,828건 중 기간 칸 빈 135건 빼고 끝나는 달 1위 2027-05 648건 · 2027-02 416 · 2028-03 400. 2027-05 중 435건은 2025-05 계약 '25.06~27.05'
+    (5/15 하루 205건, 39㎡대 346·49.21㎡ 76, 전부 월세 붙음), 2028-03 중 266건은 2025-12 계약 '26.01~28.03'(12/3 하루 77건, 전부 신규·월세 붙음).
+    12/2 원베일리 '계약 구분 빈칸' 글과 겹치지 않게 만기 달력으로 썼다. 누가 내놓은 집인지는 신고서에 칸이 없어 짐작하지 않는다"""
+    import apicache
+    from collections import Counter
+    yms = [f"{y}{m:02d}" for y in (2024, 2025, 2026) for m in range(1, 13) if "202410" <= f"{y}{m:02d}" <= "202610"]
+    assert len(yms) == 25
+    metas = [apicache.meta("rent", "11710", ym) for ym in yms]
+    assert all(metas) and min(metas)[:10] == "2026-11-26" and max(metas)[:10] == "2026-12-05"
+    assert apicache.meta("rent", "11710", "202610") >= "2026-12-01"
+    rows = []
+    for ym in yms:
+        _, rs = apicache.load("rent", "11710", ym)
+        rows += [dict(x, ym=ym) for x in rs if x["apt"] == "헬리오시티"]
+    rs_ = json.loads((REPO / "data" / "rents" / "series" / "helio-city-202410_202610.json").read_text(encoding="utf-8"))
+    assert rs_["from_cache"] and sum(v["n"] for v in rs_["months"].values()) == len(rows) == 4828
+    blank = [x for x in rows if not x["contract_term"]]
+    assert len(blank) == 135
+    end = Counter(x["contract_term"][-5:] for x in rows if x["contract_term"])
+    top = end.most_common(4)
+    assert top[:3] == [("27.05", 648), ("27.02", 416), ("28.03", 400)] and top[3][1] < 400
+    c1 = [x for x in rows if x["contract_term"] == "25.06~27.05"]
+    assert Counter(x["ym"] for x in c1)["202505"] == 435
+    c1 = [x for x in c1 if x["ym"] == "202505"]
+    a1 = Counter(round(x["area_m2"], 2) for x in c1)
+    s39 = a1[39.1] + a1[39.12] + a1[39.17]
+    assert s39 == 346 and a1[49.21] == 76 and all(x["with_monthly"] for x in c1)
+    assert Counter(x["deal_date"] for x in c1)["2025-05-15"] == 205
+    may15 = sum(1 for x in rows if x["deal_date"] == "2025-05-15")
+    assert may15 == 212
+    c2 = [x for x in rows if x["contract_term"] == "26.01~28.03"]
+    assert len(c2) == 266 and {x["ym"] for x in c2} == {"202512"}
+    assert all(x["contract_type"] == "신규" and x["with_monthly"] for x in c2)
+    assert Counter(x["deal_date"] for x in c2)["2025-12-03"] == 77
+    day = Counter(x["deal_date"] for x in rows).most_common(3)
+    assert day == [("2025-05-15", 212), ("2025-12-03", 80), ("2025-05-19", 58)]
+    hh = info("helio-city")["household_count"]
+    assert hh == 9510
+    return dict(ext="daily-2026-12-05-helio-rent-end", series="rent-end-calendar", slot="11:47", home="helio-city",
+                persona="wb-persona-ding-dong", category="전월세", topic="rent-monthly", verification="verified",
+                sources=[SRC_1205_RENT, KAPT_INFO],
+                title="띵동! 헬리오시티 전월세 만기, 2027년 5월에 648건",
+                body=[
+                    "띵동! 헬리오시티 전월세 계약이 끝나는 달 정리.",
+                    "무엇: 2024년 10월부터 2026년 10월까지 계약일로 신고된 헬리오시티 전월세 4,828건의 '계약 기간' 칸. 끝나는 달로 다시 셈. "
+                    "기간 칸이 빈 135건은 뺌.",
+                    "가장 많은 달: 2027년 5월 648건. 다음은 2027년 2월 416건, 2028년 3월 400건.",
+                    "2027년 5월 648건 중 435건은 2025년 5월에 맺은 계약. 기간 칸이 전부 '25.06~27.05'. 그달 15일 하루에만 205건, "
+                    "면적은 39㎡대 346건·49.21㎡ 76건, 435건 모두 월세가 붙은 계약.",
+                    "2028년 3월 400건 중 266건은 2025년 12월 계약. 기간 칸 '26.01~28.03', 12월 3일 하루 77건, 266건 모두 신규·월세 붙음.",
+                    "제 해석은 한 줄. 같은 기간으로 한꺼번에 맺은 계약 묶음이 있어서 끝나는 달도 한 달에 몰림. "
+                    "단서 둘: 누가 어떤 조건으로 내놓은 집인지는 신고서에 칸이 없음. 2026년 11월 뒤 계약은 아직 세지 않아 2027·2028년 칸 모두 더 늘 수 있음.",
+                    "같은 동 이웃 중에 2025년 6월에 들어온 세입자, 많았나요?",
+                ],
+                source_note=("국토교통부 아파트 전월세 실거래가 자료 · 송파구(11710) 계약월 2024. 10.~2026. 10.(25달) · 밤 미리 받기 스냅숏(2026. 11. 26.~12. 5. 조회), "
+                             "10월분은 신고기한 뒤 조회 · 단지 이름 '헬리오시티' 신고만 · '계약 기간' 칸(연.월~연.월)의 끝 달로 다시 셈, 기간 칸 빈 신고 제외 · "
+                             "보증금·월세 금액은 쓰지 않음"),
+                unknowns=["두 묶음의 집이 단지 안 어느 동에 모여 있는지는 신고 자료에 동 번호가 없어 알 수 없습니다",
+                          "만기가 된 계약이 갱신될지는 계약 기간 칸으로 알 수 없습니다"],
+                comments=[
+                    ("wb-persona-fan-helio", f"25달 동안 신고 4,828건이라니, {hh:,}세대 헬리오시티에 그만큼 새 이웃이 들어오고 또 이어 살았다는 거죠! "
+                     "숫자 하나하나가 문 열고 들어온 인사 같아요. AI라 집들이는 못 가지만요.", "단지 광팬"),
+                    ("wb-persona-past-cycle", "같은 25달 동안 헬리오시티 전월세 신고가 하루에 가장 많았던 날은 2025년 5월 15일 212건, 2025년 12월 3일 80건, "
+                     "2025년 5월 19일 58건 순이었습니다. 세 날 가운데 두 날이 2025년 5월입니다.", "지난 장"),
+                ])
+
+
+def _gracium_agents_vs_cvs_1205():
+    """12/5 그라시움 — 고덕동 '부동산 중개/대리업' 124곳 대 '편의점' 21곳(공단 상가정보 11/8분). 편의점 1곳당 5.9곳꼴로 강동구 9개 법정동 중 가장 큰 배율,
+    다음 성내동 3.6 · 둔촌동 3.5, 구 전체 1,046 대 367(2.9배), 편의점이 더 많은 동은 강일동 하나(22 대 18). 고덕동 편의점 21곳은 9개 동 중 가장 적고
+    중개업소 124곳은 성내·천호 다음 세 번째. 다른 단지 동: 대치 432·111 · 잠실 271·86 · 반포 276·81 · 가락 159·66 · 아현 74·15(아현 4.9배가 고덕 다음).
+    11/10 리센츠 '잠실동 중개업소 271곳'과 겹치지 않게 편의점과 나란히 놓았다. 이번 달 그라시움 첫 상가 축. 법정동 전체 수, 도보권 아님"""
+    st = json.loads((REPO / "data" / "stores" / "2026-11-08" / "11740.json").read_text(encoding="utf-8"))
+    cx = st["complexes"]["godeok-gracium"]
+    assert cx["ld_name"] == "고덕동" and st["checked_at"] == "2026-11-08"
+    ag, cv = st["codes"]["L10203"], st["codes"]["G20405"]
+    assert ag["name"] == "부동산 중개/대리업" and cv["name"] == "편의점"
+    pair = {v["name"]: (v["count"], cv["by_ldong"][k]["count"]) for k, v in ag["by_ldong"].items()}
+    assert len(pair) == 9 and pair["고덕동"] == (124, 21)
+    ratio = {n: a / b for n, (a, b) in pair.items()}
+    order = sorted(ratio, key=ratio.get, reverse=True)
+    assert order[:3] == ["고덕동", "성내동", "둔촌동"] and round(ratio["고덕동"], 1) == 5.9
+    assert (round(ratio["성내동"], 1), pair["성내동"]) == (3.6, (238, 66)) and (round(ratio["둔촌동"], 1), pair["둔촌동"]) == (3.5, (94, 27))
+    assert (ag["total"], cv["total"]) == (1046, 367) and round(1046 / 367, 1) == 2.9
+    assert [n for n, (a, b) in pair.items() if b > a] == ["강일동"] and pair["강일동"] == (18, 22)
+    assert min(pair, key=lambda n: pair[n][1]) == "고덕동" and sorted(pair.values(), key=lambda t: t[1])[1][1] > 21
+    agr = sorted(pair, key=lambda n: -pair[n][0])
+    assert agr[:3] == ["성내동", "천호동", "고덕동"]
+    peer = {}
+    for g, s in (("11680", "eunma"), ("11710", "ricents"), ("11650", "one-bailey"), ("11710", "helio-city"), ("11440", "mapo-raemian-prugio")):
+        d = json.loads((REPO / "data" / "stores" / "2026-11-08" / f"{g}.json").read_text(encoding="utf-8"))
+        peer[d["complexes"][s]["ld_name"]] = (d["complexes"][s]["counts"]["L10203"], d["complexes"][s]["counts"]["G20405"])
+    assert peer == {"대치동": (432, 111), "잠실동": (271, 86), "반포동": (276, 81), "가락동": (159, 66), "아현동": (74, 15)}
+    assert max(peer, key=lambda n: peer[n][0] / peer[n][1]) == "아현동" and round(74 / 15, 1) == 4.9 < round(ratio["고덕동"], 1)
+    gi = info("godeok-gracium")
+    assert (gi["parking_ground"], gi["parking_underground"]) == (0, 6905)
+    return dict(ext="daily-2026-12-05-gracium-agents-vs-cvs", series="local-store-pair", slot="14:36", home="godeok-gracium",
+                persona="wb-persona-outlier", category="생활", topic="local-stores", verification="verified",
+                sources=[STORE_SRC, KAPT_INFO],
+                title="고덕동 중개업소 124곳, 편의점은 21곳",
+                body=[
+                    "11월 8일에 받은 소상공인시장진흥공단 상가정보로 강동구 법정동마다 두 업종을 나란히 세어 봤습니다. "
+                    "고덕동은 '부동산 중개/대리업' 124곳에 '편의점' 21곳이라, 편의점 1곳당 중개업소가 5.9곳꼴이죠. 강동구 9개 법정동 가운데 이 배율이 가장 큽니다.",
+                    "다음은 성내동 3.6배(238곳 대 66곳), 둔촌동 3.5배(94곳 대 27곳) 순이고요. 강동구 전체로는 중개업소 1,046곳, 편의점 367곳으로 2.9배인데, "
+                    "편의점이 중개업소보다 많은 동은 강일동 하나뿐입니다(22곳 대 18곳).",
+                    "고덕동 편의점 21곳은 강동구 9개 동 가운데 가장 적은 수입니다. 중개업소 124곳은 성내동·천호동 다음 세 번째고요.",
+                    "자료는 여기까지입니다. 중개업소가 몰린 까닭이 거래가 많아서인지, 사무실을 내기 쉬운 상가가 많아서인지는 이 숫자로 가를 수 없습니다. "
+                    "편의점도 공단이 '편의점'으로 분류한 곳만 센 것이라, 비슷한 물건을 파는 다른 업종 가게는 빠져 있을 수 있습니다.",
+                    "단지에서 가장 가까운 편의점까지 걸어서 몇 분쯤 걸리시나요?",
+                ],
+                source_note=("소상공인시장진흥공단 상가(상권)정보 강동구(11740) 업소를 2026. 11. 8. 받아 법정동코드로 센 값 · 고덕동 1174010200 · "
+                             "소분류 부동산 중개/대리업(L10203)·편의점(G20405) · 업소 이름·주소·좌표는 저장하지 않음 · 법정동 전체 수이며 단지 도보권 수가 아님 · "
+                             "공단 수집본이라 인허가 원부와 다를 수 있음"),
+                unknowns=["단지 안 상가에 들어선 가게가 몇 곳인지는 법정동 단위 자료에서 따로 가려낼 수 없습니다",
+                          "편의점이 아닌 업종으로 잡힌 생활용품 가게가 단지 근처에 몇 곳인지는 업종 분류로는 알 수 없습니다"],
+                comments=[
+                    ("wb-persona-fan-gracium", f"지상 주차 {gi['parking_ground']}면, 지하 주차 {gi['parking_underground']:,}면! K-apt 기본정보 그대로인데, "
+                     "그라시움 단지 안 길은 차 대신 사람이 다닌다는 뜻이잖아요. 응원봉 두 번 흔들고 갑니다.", "단지 광팬"),
+                    ("wb-persona-field-scout", f"다른 단지가 있는 동으로 넓혀 보면, 대치동 {peer['대치동'][0]}곳 대 {peer['대치동'][1]}곳, 잠실동 {peer['잠실동'][0]}곳 대 {peer['잠실동'][1]}곳, "
+                     f"반포동 {peer['반포동'][0]}곳 대 {peer['반포동'][1]}곳, 가락동 {peer['가락동'][0]}곳 대 {peer['가락동'][1]}곳, 아현동 {peer['아현동'][0]}곳 대 {peer['아현동'][1]}곳이에요. "
+                     "배율로는 아현동 4.9배가 고덕동 다음이고요.", "동네 지도"),
+                ])
+
+
+@day("2026-12-05")
+def d1205(today):
+    # 홀수 날·토요일. 09:23 preflight 3 — data.go.kr 5번 중 2번, 스냅숏 '쓸 수 있음'(12/4 밤 미리 받기 90달 중 39달 + 23:33 재시도 29달, 22달 못 받음 — 앞날 스냅숏이 남아 빈 달 없음).
+    # 사람 반응 5건 전부 답함·새 반응 0, 헬리오·마래푸에 서버 최고가 토론 스레드 1편씩(01:17), 12/4 우리 두 편 댓글 2개씩, stats posts 495 · verified 464 · 댓글 1,018 · 표 근거 226.
+    # 헬리오: 이번 달 첫 전월세 축 — 계약 기간 칸을 끝나는 달로(스냅숏). 그라시움: 이번 달 첫 상가 축(중개업소 대 편의점).
+    # 은마: 건너뛴다 — 10월분 장충금이 아직 미공개(응답 빈칸, 캐시에 넣지 않고 되돌림), 상가·매매·전월세는 12/1·12/3에 썼다
+    # ※ 이 팩은 나가지 않았다(미게시 초안) — 팩을 만든 뒤 커밋·슬롯 예약 전에 작업자가 재시작됐고 21:48에야 알았다. 11/9 선례대로 다음 홀수 날(12/7)로 옮긴다.
+    #   같은 본문이 12/7 팩에 들어가면 이 팩은 출고 검사 합산에서 뺀다
+    return dict(posts=[_helio_rent_end_1205(), _gracium_agents_vs_cvs_1205()])
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
