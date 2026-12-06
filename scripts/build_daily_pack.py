@@ -3360,7 +3360,7 @@ def _ricents_jamsil_tops_1206():
                     t += 1
         peer[d["complexes"][s]["ld_name"]] = (a, t)
     assert peer == {"대치동": (4, 0), "가락동": (1, 2), "반포동": (1, 0), "고덕동": (1, 0), "아현동": (0, 1)}
-    return dict(ext="daily-2026-12-06-ricents-jamsil-tops", series="local-dong-tops", slot="11:43", home="ricents",
+    return dict(ext="daily-2026-12-06-ricents-jamsil-tops", series="local-dong-tops", slot="21:57", home="ricents",
                 persona="adv-ricents-life", category="생활", topic="local-stores", verification="verified",
                 sources=[STORE_SRC],
                 title="송파구 25개 업종 중 13개, 잠실동이 가장 많았다",
@@ -3429,7 +3429,7 @@ def _mapo_monthly_share_1206():
     assert a6 == (141, 377) and b6 == (113, 244) and (round(100 * a6[0] / a6[1], 1), round(100 * b6[0] / b6[1], 1)) == (37.4, 46.3)
     rr = {k: m[k]["rr_used"] for k in yms}
     assert rr["202610"] == 5 and min(rr, key=rr.get) == "202610" and sorted(rr.values())[1] == 7 and m["202610"]["type_renew"] == 16
-    return dict(ext="daily-2026-12-06-mapo-monthly-share", series="rent-monthly-share", slot="14:38", home="mapo-raemian-prugio",
+    return dict(ext="daily-2026-12-06-mapo-monthly-share", series="rent-monthly-share", slot="22:41", home="mapo-raemian-prugio",
                 persona="INF-005", category="전월세", topic="rent-monthly", verification="verified",
                 sources=[SRC_1206_RENT],
                 title="마래푸 월세 낀 계약, 5월 62.9%에서 10월 28.2%",
@@ -3463,6 +3463,8 @@ def d1206(today):
     # 사람 반응 5건 전부 답함·새 반응 0. 리센츠·원베일리에 서버 최고가 토론 스레드 1편씩(01:17), stats posts 497 · verified 466 · 댓글 1,018 · 표 근거 226.
     # 리센츠: 이번 달 첫 상가 축(25개 업종 동 순위). 마래푸: 이번 달 첫 전월세 축(월세 붙은 계약 몫, 달 단위 — 스냅숏).
     # 원베일리: 건너뛴다 — 이번 달 전월세(12/2)·상가(12/4)를 썼고 10월분 장충금은 사용액 칸이 끊겼다(캐시 되돌림), 9월분 관리비는 아직 못 받았다
+    # ※ 11:44·14:39 슬롯 작업 알림이 이 세션에 10시간·7시간 늦게 닿아(21:47) 두 편 다 나가지 않았다. 지난 시각을 찍지 않고 같은 날 실제 보내는 시각으로 옮겼다
+    #   (11/17 선례 — 바뀐 칸은 slot 하나, 본문·id 그대로): 리센츠 11:43 → 21:57, 마래푸 14:38 → 22:41
     return dict(posts=[_ricents_jamsil_tops_1206(), _mapo_monthly_share_1206()])
 
 
