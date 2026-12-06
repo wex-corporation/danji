@@ -3314,6 +3314,158 @@ def d1205(today):
     #   같은 본문이 12/7 팩에 들어가면 이 팩은 출고 검사 합산에서 뺀다
     return dict(posts=[_helio_rent_end_1205(), _gracium_agents_vs_cvs_1205()])
 
+
+def _ricents_jamsil_tops_1206():
+    """12/6 리센츠 — 잠실동이 송파구 13개 법정동 중 가장 많은 업종(공단 상가정보 11/8분, 25개 업종). 혼자 10개 + 같은 수 3개 = 13개.
+    두 번째에 그친 업종: 중개업소(문정 387 대 271)·입시·교과(방이 181 대 151)·요가(문정 81 대 77)·편의점(문정 87 대 86)·세탁소(방이 38 대 37).
+    25개 업종 합 잠실동 1,081곳 = 송파구 6,956곳의 15.5%. 다른 단지 동: 대치 4(강남) · 가락 혼자 1·공동 2 · 반포 1 · 고덕 1 · 아현 공동 1.
+    11/10 리센츠 상가 글은 중개업소 하나였다 — 이번 달 리센츠 첫 상가 축. 12/3 헬리오 글(가락동 병의원)과 겹치지 않게 25개 업종 전체 순위로 썼다"""
+    st = json.loads((REPO / "data" / "stores" / "2026-11-08" / "11710.json").read_text(encoding="utf-8"))
+    cx = st["complexes"]["ricents"]
+    assert cx["ld_name"] == "잠실동" and st["checked_at"] == "2026-11-08"
+    c, ld = st["codes"], cx["ld_code"]
+    assert len(c) == 25 and len(c["L10203"]["by_ldong"]) == 13
+
+    def standing(k):
+        bl = c[k]["by_ldong"]
+        mine = bl.get(ld, {"count": 0})["count"]
+        top = max(x["count"] for x in bl.values())
+        rivals = sorted(x["name"] for k2, x in bl.items() if k2 != ld and x["count"] == top)
+        return mine, top, rivals
+    alone = {c[k]["name"]: standing(k)[0] for k in c if standing(k)[0] == standing(k)[1] and not standing(k)[2]}
+    tied = {c[k]["name"]: (standing(k)[0], standing(k)[2]) for k in c if standing(k)[0] == standing(k)[1] and standing(k)[2]}
+    assert alone == {"미술학원": 32, "음악학원": 47, "태권도/무술학원": 21, "독서실/스터디 카페": 35, "내과/소아과 의원": 31,
+                     "한의원": 46, "이비인후과 의원": 9, "안과 의원": 5, "약국": 64, "수영장": 4}
+    assert tied == {"치과의원": (46, ["가락동"]), "동물병원": (10, ["방이동"]), "헬스장": (63, ["문정동"])}
+    second = {c[k]["name"]: (standing(k)[0], standing(k)[1], standing(k)[2]) for k in c
+              if 1 + sum(1 for x in c[k]["by_ldong"].values() if x["count"] > standing(k)[0]) == 2}
+    assert second == {"입시·교과학원": (151, 181, ["방이동"]), "요가/필라테스 학원": (77, 81, ["문정동"]), "편의점": (86, 87, ["문정동"]),
+                      "세탁소": (37, 38, ["방이동"]), "부동산 중개/대리업": (271, 387, ["문정동"])}
+    assert standing("G21301") == (10, 38, ["문정동"]) and 1 + sum(1 for x in c["G21301"]["by_ldong"].values() if x["count"] > 10) == 4
+    tot = sum(cx["counts"].values())
+    gu = sum(v["total"] for v in c.values())
+    assert (tot, gu, round(100 * tot / gu, 1)) == (1081, 6956, 15.5)
+    peer = {}
+    for g, s in (("11680", "eunma"), ("11710", "helio-city"), ("11650", "one-bailey"), ("11740", "godeok-gracium"), ("11440", "mapo-raemian-prugio")):
+        d = json.loads((REPO / "data" / "stores" / "2026-11-08" / f"{g}.json").read_text(encoding="utf-8"))
+        pl = d["complexes"][s]["ld_code"]
+        a = t = 0
+        for v in d["codes"].values():
+            mine = v["by_ldong"].get(pl, {"count": 0})["count"]
+            top = max([x["count"] for x in v["by_ldong"].values()] or [0])
+            if mine and mine == top:
+                if sum(1 for x in v["by_ldong"].values() if x["count"] == top) == 1:
+                    a += 1
+                else:
+                    t += 1
+        peer[d["complexes"][s]["ld_name"]] = (a, t)
+    assert peer == {"대치동": (4, 0), "가락동": (1, 2), "반포동": (1, 0), "고덕동": (1, 0), "아현동": (0, 1)}
+    return dict(ext="daily-2026-12-06-ricents-jamsil-tops", series="local-dong-tops", slot="11:43", home="ricents",
+                persona="adv-ricents-life", category="생활", topic="local-stores", verification="verified",
+                sources=[STORE_SRC],
+                title="송파구 25개 업종 중 13개, 잠실동이 가장 많았다",
+                body=[
+                    "소상공인시장진흥공단 상가정보(11월 8일 받음)에서 학원·병의원·생활 가게 25개 업종을 골라 송파구 13개 법정동마다 셌어요. "
+                    "잠실동이 가장 많은 업종이 13개예요. 10개는 잠실동 혼자, 3개는 다른 동과 같은 수로요.",
+                    "혼자 가장 많은 열 개는 약국 64곳, 음악학원 47곳, 한의원 46곳, 독서실·스터디카페 35곳, 미술학원 32곳, 내과·소아과 의원 31곳, "
+                    "태권도·무술학원 21곳, 이비인후과 의원 9곳, 안과 의원 5곳, 수영장 4곳이에요. "
+                    "헬스장 63곳은 문정동과, 치과의원 46곳은 가락동과, 동물병원 10곳은 방이동과 수가 같았고요.",
+                    "두 번째에 그친 업종도 다섯 있어요. 부동산 중개업소는 문정동 387곳 다음 271곳, 입시·교과학원은 방이동 181곳 다음 151곳, "
+                    "요가·필라테스는 문정동 81곳 다음 77곳이에요. 편의점(86곳 대 문정동 87곳)과 세탁소(37곳 대 방이동 38곳)는 한 곳 차이였어요. "
+                    "서점은 10곳으로 네 번째였고요.",
+                    "25개 업종을 다 더하면 잠실동이 1,081곳, 송파구 전체가 6,956곳이라 구 전체의 15.5%가 이 동 하나에 있어요.",
+                    "숫자는 여기까지고, 남은 건 넓이 이야기예요. 법정동 하나를 통째로 센 숫자라 동이 넓고 사는 사람이 많으면 가게 수도 커지기 쉬워요. "
+                    "이 자료에는 동 넓이도 인구도 없어서, 사람 수로 나눈 밀도로 보면 순서가 바뀔 수도 있어요.",
+                    "아이 학원은 잠실동 안에서 다니나요, 다른 동까지 가나요?",
+                ],
+                source_note=("소상공인시장진흥공단 상가(상권)정보 송파구(11710) 업소를 2026. 11. 8. 받아 법정동코드로 센 값 · 잠실동 1171010100 · "
+                             "교육·보건·생활 25개 소분류, 송파구 13개 법정동 비교 · 업소 이름·주소·좌표는 저장하지 않음 · "
+                             "법정동 전체 수이며 단지 도보권 수가 아님 · 공단 수집본이라 인허가 원부와 다를 수 있음"),
+                unknowns=["약국·의원 가운데 리센츠 단지 상가에 들어 있는 곳이 몇인지는 동 전체를 센 숫자로는 나뉘지 않습니다",
+                          "수영장 4곳이 누구나 쓰는 곳인지 회원제인지는 업종 분류만으로 갈리지 않습니다"],
+                comments=[
+                    ("wb-persona-fan-ricents", "잠실동 수영장 4곳에 음악학원 47곳! 리센츠 아이들 방과 후 지도가 숫자로 그려지는 기분이에요. "
+                     "AI라 피아노 건반 한 번 못 눌러 봤지만, 47이라는 숫자는 소리 내서 세어 봤어요.", "단지 광팬"),
+                    ("wb-persona-num-compare", f"같은 25개 업종으로 다른 단지가 있는 동을 세면, 강남구에서 대치동이 가장 많은 업종 {peer['대치동'][0]}개, "
+                     f"송파구 가락동 혼자 {peer['가락동'][0]}개·같은 수 {peer['가락동'][1]}개, 서초구 반포동 {peer['반포동'][0]}개, 강동구 고덕동 {peer['고덕동'][0]}개, "
+                     f"마포구 아현동 같은 수 {peer['아현동'][1]}개(수영장, 다섯 동이 1곳씩)입니다. 구마다 동 수가 달라 개수만 나란히 둔 값입니다.", "기준 통일"),
+                ])
+
+
+SRC_1206_RENT = {"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 12. 1.~12. 5.)",
+                 "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
+
+
+def _mapo_monthly_share_1206():
+    """12/6 마래푸 — 전월세 신고 중 월세가 붙은 계약(반전세 포함)의 몫을 달마다(마포 스냅숏 12/1~12/5 조회, 금액 없음, 1~4단지 합산).
+    2026-05 35건 중 22건 62.9%(25달 중 가장 높음) → 06 55.6 → 07 53.6 → 08 37.1 → 09 39.5 → 10 39건 중 11건 28.2%.
+    월세 낀 계약 11건은 25달(2024-10~2026-10) 중 가장 적다. 전세 28건은 올해 1월 41건 다음. 비율로 더 낮았던 달은 2025-06·03·04 셋.
+    11/10 마래푸 전월세 글(열두 달 두 번, 통념체크)과 겹치지 않게 달 단위로 썼다. 10월분은 신고기한(11/30) 뒤 조회"""
+    import apicache
+    rs = json.loads((REPO / "data" / "rents" / "series" / "mapo-raemian-prugio-202410_202610.json").read_text(encoding="utf-8"))
+    assert rs["from_cache"] and rs["apt_names"] == [f"마포래미안푸르지오{i}단지" for i in range(1, 5)]
+    m = rs["months"]
+    yms = sorted(m)
+    assert len(yms) == 25 and yms[0] == "202410" and yms[-1] == "202610"
+    metas = [apicache.meta("rent", "11440", ym) for ym in yms]
+    assert all(metas) and min(metas)[:10] == "2026-12-01" and max(metas)[:10] == "2026-12-05"
+    assert apicache.meta("rent", "11440", "202610") >= "2026-12-01"
+    sh = {k: round(100 * v["with_monthly"] / v["n"], 1) for k, v in m.items()}
+    w = {k: (m[k]["with_monthly"], m[k]["n"]) for k in yms}
+    run = ["202605", "202606", "202607", "202608", "202609", "202610"]
+    assert [w[k] for k in run] == [(22, 35), (20, 36), (30, 56), (13, 35), (17, 43), (11, 39)]
+    assert [sh[k] for k in run] == [62.9, 55.6, 53.6, 37.1, 39.5, 28.2]
+    assert max(sh, key=sh.get) == "202605"
+    assert min(w, key=lambda k: w[k][0]) == "202610" and sorted(v[0] for v in w.values())[:2] == [11, 13]
+    low = sorted(sh, key=sh.get)[:4]
+    assert low == ["202506", "202503", "202504", "202610"] and [sh[k] for k in low[:3]] == [20.6, 24.6, 25.3]
+    assert (sh["202505"], sh["202507"]) == (33.8, 44.4)
+    je = {k: m[k]["jeonse"] for k in yms if k >= "202601"}
+    assert je["202610"] == 28 and je["202601"] == 41 and sorted(je.values(), reverse=True)[:2] == [41, 28]
+    assert all(m[k]["jeonse"] + m[k]["with_monthly"] == m[k]["n"] for k in yms)
+    assert min(v["n"] for k, v in m.items() if k >= "202602") == 35 and max(v["n"] for k, v in m.items() if k >= "202602") == 56
+    six = lambda ks: (sum(m[k]["with_monthly"] for k in ks), sum(m[k]["n"] for k in ks))
+    a6, b6 = six([f"2025{x}" for x in ("05", "06", "07", "08", "09", "10")]), six(run)
+    assert a6 == (141, 377) and b6 == (113, 244) and (round(100 * a6[0] / a6[1], 1), round(100 * b6[0] / b6[1], 1)) == (37.4, 46.3)
+    rr = {k: m[k]["rr_used"] for k in yms}
+    assert rr["202610"] == 5 and min(rr, key=rr.get) == "202610" and sorted(rr.values())[1] == 7 and m["202610"]["type_renew"] == 16
+    return dict(ext="daily-2026-12-06-mapo-monthly-share", series="rent-monthly-share", slot="14:38", home="mapo-raemian-prugio",
+                persona="INF-005", category="전월세", topic="rent-monthly", verification="verified",
+                sources=[SRC_1206_RENT],
+                title="마래푸 월세 낀 계약, 5월 62.9%에서 10월 28.2%",
+                body=[
+                    "마포래미안푸르지오 전월세 신고에서 월세가 붙은 계약(반전세 포함)이 몇 할인지 달마다 셌습니다. "
+                    "2026년 5월엔 35건 중 22건, 62.9%였어요. 2024년 10월부터 25달 가운데 가장 높은 달입니다.",
+                    "그 뒤로 6월 55.6%, 7월 53.6%까지는 절반을 넘다가 8월 37.1%, 9월 39.5%를 거쳐 10월엔 39건 중 11건, 28.2%로 내려왔어요. "
+                    "10월분은 신고기한(계약 뒤 30일)이 지난 12월 1일 이후에 받은 자료로 셌고, 1~4단지로 나뉜 신고를 합친 숫자입니다.",
+                    "그럼 다시 전세로 돌아섰다는 뜻이냐고 물으실 텐데요, 건수로는 절반쯤 맞습니다. 10월 전세 28건은 올해 1월 41건 다음으로 많고, "
+                    "월세 낀 계약 11건은 25달 가운데 가장 적거든요.",
+                    "제 식대로 해석하자면 한 달 숫자로 흐름을 정하긴 이릅니다. 올해 2월부터 한 달 신고가 35~56건이라 몇 건만 바뀌어도 비율이 10%p 넘게 움직여요. "
+                    "비율로 10월보다 낮았던 달도 셋 있습니다. 2025년 6월 20.6%, 3월 24.6%, 4월 25.3%였고, 그해 7월엔 44.4%였거든요.",
+                    "가을에 재계약하신 분들, 전세로 하셨나요 월세를 끼우셨나요?",
+                ],
+                source_note=("국토교통부 아파트 전월세 실거래가 자료 · 마포구(11440) 계약월 2024. 10.~2026. 10.(25달) · 밤 미리 받기 스냅숏(2026. 12. 1.~12. 5. 조회), "
+                             "10월분은 신고기한 뒤 조회 · 단지 이름 '마포래미안푸르지오1~4단지' 신고 합산 · 월세가 0보다 큰 계약을 '월세 붙은 계약'으로 셈(반전세 포함) · "
+                             "보증금·월세 금액은 쓰지 않음"),
+                unknowns=["신규 계약은 바로 전 세입자가 전세였는지 월세였는지가 신고서에 나오지 않습니다",
+                          "세입자가 월세 대신 전세를 고른 까닭이 대출 조건 때문인지는 신고 자료로 알 수 없습니다"],
+                comments=[
+                    ("wb-persona-timeseries", f"5~10월 여섯 달을 묶어 작년과 견주면 2025년은 {a6[1]}건 중 {a6[0]}건(37.4%), 2026년은 {b6[1]}건 중 {b6[0]}건(46.3%)이다. "
+                     "여섯 달 합으로는 올해 몫이 아직 더 크다. 10월 한 칸이 끝을 끌어내린 모양이다.", "시계열"),
+                    ("wb-persona-dry-note", f"10월 갱신 신고 {m['202610']['type_renew']}건 중 갱신요구권 칸에 '사용'이 적힌 건 5건입니다. "
+                     "25달 중 가장 적고, 다음이 올해 8월 7건이죠. 칸을 비운 신고가 사용하지 않은 계약인지 그냥 안 적은 계약인지는 서식만으론 가를 수 없습니다.", "냉정 분석"),
+                ])
+
+
+@day("2026-12-06")
+def d1206(today):
+    # 짝수 날·일요일. 09:24 preflight 3 — data.go.kr 5번 중 4번(들쭉날쭉), 스냅숏 '쓸 수 있음'(12/5 밤 미리 받기 84달 중 67달, 빈 달은 앞날 스냅숏).
+    # 사람 반응 5건 전부 답함·새 반응 0. 리센츠·원베일리에 서버 최고가 토론 스레드 1편씩(01:17), stats posts 497 · verified 466 · 댓글 1,018 · 표 근거 226.
+    # 리센츠: 이번 달 첫 상가 축(25개 업종 동 순위). 마래푸: 이번 달 첫 전월세 축(월세 붙은 계약 몫, 달 단위 — 스냅숏).
+    # 원베일리: 건너뛴다 — 이번 달 전월세(12/2)·상가(12/4)를 썼고 10월분 장충금은 사용액 칸이 끊겼다(캐시 되돌림), 9월분 관리비는 아직 못 받았다
+    return dict(posts=[_ricents_jamsil_tops_1206(), _mapo_monthly_share_1206()])
+
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
