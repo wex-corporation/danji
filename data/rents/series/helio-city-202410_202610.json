@@ -4,7 +4,7 @@
  "apt_names": [
   "헬리오시티"
  ],
- "fetched_at": "2026-11-26T23:54:29+09:00",
+ "fetched_at": "2026-12-01T00:03:02+09:00",
  "from_cache": true,
  "source": "국토교통부 아파트 전월세 실거래가 자료(공공데이터포털 15058017, getRTMSDataSvcAptRent)",
  "note": "계약월별 건수. 보증금·월세 금액은 저장하지 않는다. with_monthly = 월세가 0보다 큰 계약(반전세 포함). pre_deposit = 종전 보증금 칸이 채워진 계약, type_renew = 계약 구분 '갱신'(채움률이 서로 달라 섞지 않는다)",
@@ -94,16 +94,16 @@
    "area_le60": 39
   },
   "202505": {
-   "n": 616,
+   "n": 620,
    "jeonse": 101,
-   "with_monthly": 515,
-   "pre_deposit": 109,
-   "type_renew": 109,
+   "with_monthly": 519,
+   "pre_deposit": 113,
+   "type_renew": 113,
    "type_new": 88,
    "type_blank": 419,
    "rr_used": 42,
    "rr_filled": 42,
-   "area_le60": 494
+   "area_le60": 498
   },
   "202506": {
    "n": 148,
@@ -298,12 +298,12 @@
    "area_le60": 63
   },
   "202610": {
-   "n": 136,
+   "n": 137,
    "jeonse": 57,
-   "with_monthly": 79,
+   "with_monthly": 80,
    "pre_deposit": 70,
    "type_renew": 70,
-   "type_new": 63,
+   "type_new": 64,
    "type_blank": 3,
    "rr_used": 33,
    "rr_filled": 33,
