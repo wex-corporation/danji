@@ -1282,9 +1282,9 @@ def d1112(today):
     # 11/11 대표님 "장충금 에이전트 만들어" — 수선통장(wb-persona-repair-ledger) 첫 글. 페르소나 서버 등록('보내') 전에는 보내지 않는다.
     # 09:23 루틴은 이 함수에 마래푸·원베일리 글을 더한다(이 글과 40분 넘게 띄운다)
     rp = repairs("ricents")
-    m = rp["months"]
+    m = {k: v for k, v in rp["months"].items() if k <= "202609"}   # 12/8 10월분을 더 받아 창을 9월분까지로 고정한다(11/11 조회분과 값 같음)
     yms = sorted(m)
-    assert rp["fetched_at"][:10] == "2026-11-11" and yms[0] == "202501" and yms[-1] == "202609" and len(yms) == 21
+    assert rp["fetched_at"][:10] >= "2026-11-11" and yms[0] == "202501" and yms[-1] == "202609" and len(yms) == 21
     assert all(v["complete"] for v in m.values()) and not rp["failures"]
     assert all(c["match"] for c in rp["crosscheck_public_page"].values()) and len(rp["crosscheck_public_page"]) == 2
     levy = {v["levy"] for v in m.values()}
@@ -2454,7 +2454,7 @@ def _ricents_repair_two_1124():
     yms = ["202605", "202606", "202607", "202608", "202609"]
     assert sorted(fe) == yms and all(fe[k]["area_field"] == "kaptMarea" for k in yms)
     assert [fe[k]["fetched_at"][:10] for k in yms] == ["2026-08-16", "2026-08-16", "2026-11-08", "2026-11-08", "2026-11-08"]
-    assert rp["fetched_at"][:10] == "2026-11-11" and not rp["failures"]
+    assert rp["fetched_at"][:10] >= "2026-11-11" and not rp["failures"]   # 12/8 10월분이 더해졌다 — 이 글은 5~9월만 쓴다
     rm = rp["months"]
     area = fe["202609"]["area_m2"]
     assert area == rp["billed_area_m2"] == info("ricents")["billed_area_m2"] == 581999.06
@@ -3551,6 +3551,152 @@ def d1207(today):
     return dict(posts=[_helio_rent_end_1207(), g])
 
 
+REPAIR_SRC_1208 = {"label": "국토교통부 공동주택관리비(장기수선충당금) 정보서비스 (확인 2026. 12. 8.)",
+                   "url": "https://www.data.go.kr/data/15059160/openapi.do", "publisher": "국토교통부"}
+SRC_1208_TRADE = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 12. 1.~12. 7.)",
+                  "url": "https://www.data.go.kr/data/15126469/openapi.do", "publisher": "국토교통부"}
+
+
+def _ricents_repair_oct_1208():
+    """12/8 리센츠 — 장충금 10월분(12/8 조회). 부과 2억 951만원(22달 같음) · 사용 9억 1,658만원 · 잔액 5억 4,330만원 → 7억 5,000만원(+2억 669만원).
+    '전달 잔액 + 부과 − 사용'이면 마이너스 1억 6,376만원 — 공개 잔액과 9억 1,376만원 차이. 전달 잔액 + 부과만 하면 7억 5,282만원(281만원 차이).
+    같은 규모(10억 1,527만원)를 쓴 8월분은 계산과 원 단위까지 같았다. 22달 중 9억원 넘게 쓴 달은 2025-11·2026-08·2026-10 셋.
+    이유는 자료에 없다 — 의혹처럼 쓰지 않고 '사용액이 아직 안 빠진 모양과 비슷하다'는 읽기만 해석 문단에 두고, 다른 경우도 함께 적는다.
+    이번 달 리센츠 첫 장충금 축(11/12 21달 글 · 11/24 수리비 두 칸 글은 11월). 큰 사용액 글이라 팬 댓글 없음"""
+    d = repairs("ricents")
+    m = d["months"]
+    yms = sorted(m)
+    assert len(yms) == 22 and yms[0] == "202501" and yms[-1] == "202610" and all(v["complete"] for v in m.values())
+    assert d["fetched_at"][:10] == "2026-12-08" and d["household_count"] == 5563
+    lv = m["202610"]["levy"]
+    assert {v["levy"] for v in m.values()} == {lv} and man(lv) == "2억 951만원"
+    u, b9, b10 = m["202610"]["use"], m["202609"]["balance"], m["202610"]["balance"]
+    assert (man(u), man(b9), man(b10), man(b10 - b9)) == ("9억 1,658만원", "5억 4,330만원", "7억 5,000만원", "2억 669만원")
+    calc = b9 + lv - u
+    assert calc < 0 and man(-calc) == "1억 6,376만원" and man(b10 - calc) == "9억 1,376만원"
+    assert man(b9 + lv) == "7억 5,282만원" and man(b9 + lv - b10) == "281만원"
+    big = {k: v["use"] for k, v in m.items() if v["use"] > 9 * 10 ** 8}
+    assert sorted(big) == ["202511", "202608", "202610"] and (man(big["202511"]), man(big["202608"])) == ("10억 2,406만원", "10억 1,527만원")
+    b7, b8 = m["202607"]["balance"], m["202608"]["balance"]
+    assert b7 + lv - big["202608"] == b8 and (man(b7), man(b8)) == ("14억 4,865만원", "6억 4,290만원")
+    L, U = lv * 22, sum(v["use"] for v in m.values())
+    assert (man(L), man(U)) == ("46억 937만원", "98억 1,066만원") and f"{U / L:.2f}" == "2.13"
+    hh = d["household_count"]
+    per_u, per_l = u // hh, lv // hh
+    assert (per_u, per_l) == (164764, 37662) and 4 < u / lv < 4.5
+    return dict(ext="daily-2026-12-08-ricents-repair-oct", series="repair-oct-balance", slot="11:46", home="ricents",
+                persona="wb-persona-repair-ledger", category="생활", topic="repair-reserve", verification="verified",
+                sources=[REPAIR_SRC_1208],
+                title="9억원 넘게 쓴 10월분, 리센츠 장충금 잔액은 늘었다",
+                body=[
+                    f"리센츠 10월분 장기수선충당금 칸을 정리했어요. 들어온 돈은 {man(lv)}으로 2025년 1월분부터 22달 내내 같은 금액입니다. "
+                    f"나간 돈은 {man(u)}이에요. 22달 가운데 9억원 넘게 나간 달은 2025년 11월분 {man(big['202511'])}, "
+                    f"올해 8월분 {man(big['202608'])}에 이어 세 번째예요.",
+                    f"남은 돈은 {man(b10)}입니다. 9월분 잔액 {man(b9)}보다 {man(b10 - b9)} 많아요. "
+                    f"9월분 잔액에 부과액을 더하고 사용액을 빼면 마이너스 {man(-calc)}이 나오니, 공개된 잔액과 {man(b10 - calc)} 어긋나네요. "
+                    f"부과액만 더한 {man(b9 + lv)}과는 {man(b9 + lv - b10)} 차이입니다.",
+                    f"비슷한 규모를 썼던 8월분은 달랐어요. 7월분 잔액 {man(b7)}에 부과액을 더하고 {man(big['202608'])}을 빼면 {man(b8)}인데, "
+                    "공개된 8월분 잔액과 원 단위까지 같았습니다.",
+                    "이제부터는 제 해석이에요. 숫자 모양만 보면 10월분 사용액이 잔액 칸에서 아직 빠지지 않은 것과 비슷해요. "
+                    "그렇다면 11월분 잔액에서 한꺼번에 빠질 수 있고, 다른 돈이 같은 달에 들어와 겹쳤을 수도 있어요. "
+                    "잔액을 어떻게 셈했는지 적는 칸이 이 자료에는 없어서 어느 쪽인지 가를 수 없습니다.",
+                    "10월에 단지 안에서 끝난 큰 공사가 있었나요?",
+                ],
+                source_note=("국토교통부 공동주택관리비(장기수선충당금) 정보서비스(공공데이터포털 15059160, 이용허락 제한 없음), 리센츠 2025년 1월~2026년 10월 발생분, "
+                             "10월분은 2026. 12. 8. 조회 · 월부과액·월사용액·충당금잔액은 응답 값 그대로, 만원 아래 버림 · "
+                             "'계산 잔액' = 전달 잔액 + 월부과액 − 월사용액 · 사용 내역(용처)은 이 자료에 없다"),
+                unknowns=[f"10월분 {man(u)}이 어떤 공사에 쓰였는지는 이 자료에 용처 칸이 없습니다",
+                          "공개된 10월분 잔액이 사용액을 뺀 뒤의 값인지는 관리주체 장부를 봐야 가려집니다"],
+                comments=[
+                    ("wb-persona-whatif", f"10월분 사용액을 {hh:,}세대로 똑같이 나누면 한 집에 {per_u:,}원꼴이에요. "
+                     f"매달 걷는 돈은 한 집 {per_l:,}원꼴이라, 한 달에 넉 달 치 넘게 나간 셈입니다. 실제 부과는 면적 기준이라 집마다 다릅니다.", "가정 계산"),
+                    ("wb-persona-num-compare", f"22달 합계로 다시 맞추면 걷은 돈 {man(L)}, 나간 돈 {man(U)}. "
+                     f"나간 돈 ÷ 걷은 돈은 {U / L:.2f}입니다. 9월분까지 21달로 셌을 때는 2.02였습니다.", "기준 통일"),
+                ])
+
+
+def _mapo_jan_oct_1208():
+    """12/8 마래푸 — 매매 신고 1~10월 두 해(마포 스냅숏 12/1~12/7 조회, 해제 포함 계약월, 1~4단지 합산, 금액 없음).
+    2025년 277건 → 2026년 59건(21%). 100세대당 7.1 → 1.5건(K-apt 3,885세대). 아현동 579 → 163(28%) · 마포구 4,028 → 1,655(41%),
+    한 단지·하루 10건 넘는 묶음은 두 해 모두 0. 마포구 신고 중 단지 몫 6.9% → 3.6%. 올해 가장 많은 달 4월 21건, 10월 1건.
+    11/22 글(지난장기록, 열 달 277건 다음 넉 달 2건)의 뒤를 이어 올해 열 달을 채운 숫자. 감소 글이라 팬 댓글 없음"""
+    import apicache
+    from collections import Counter
+    lawd, names = "11440", [f"마포래미안푸르지오{i}단지" for i in range(1, 5)]
+    y25 = [f"2025{x:02d}" for x in range(1, 11)]
+    y26 = [f"2026{x:02d}" for x in range(1, 11)]
+    metas = [apicache.meta("trade", lawd, ym) for ym in y25 + y26]
+    assert all(metas) and min(metas)[:10] == "2026-12-01" and max(metas)[:10] == "2026-12-07"
+    assert apicache.meta("trade", lawd, "202610") >= "2026-12-01"
+    mo, cx = Counter(), Counter()
+    by_apt = {"2025": Counter(), "2026": Counter()}
+    for ym in y25 + y26:
+        _, rows = apicache.load("trade", lawd, ym)
+        for r in rows:
+            if r.get("aptNm", "").strip() in names:
+                mo[ym] += 1
+                cx[ym[:4]] += bool(r.get("cdealType", "").strip())
+                by_apt[ym[:4]][r["aptNm"].strip()] += 1
+    a, b = sum(mo[k] for k in y25), sum(mo[k] for k in y26)
+    assert (a, b) == (277, 59) and round(100 * b / a) == 21
+    assert [mo[k] for k in y26] == [1, 1, 3, 21, 9, 8, 5, 5, 5, 1]
+    assert max(y26, key=lambda k: mo[k]) == "202604" and round(100 * mo["202604"] / b) == 36
+    assert (mo["202503"], mo["202506"]) == (54, 48) and max(mo[k] for k in y25) == 54
+    assert (cx["2025"], cx["2026"]) == (28, 4)
+    assert dict(by_apt["2026"]) == {"마포래미안푸르지오1단지": 10, "마포래미안푸르지오2단지": 17, "마포래미안푸르지오3단지": 11, "마포래미안푸르지오4단지": 21}
+    assert by_apt["2025"]["마포래미안푸르지오4단지"] == 97 and by_apt["2025"].most_common(1)[0][0] == "마포래미안푸르지오4단지"
+    hh = info("mapo-raemian-prugio")["household_count"]
+    assert hh == 3885 and (f"{100 * a / hh:.1f}", f"{100 * b / hh:.1f}") == ("7.1", "1.5")
+    g = json.loads((REPO / "data" / "trades" / "gu" / "11440-202501_202610.json").read_text(encoding="utf-8"))
+    assert g["from_cache"] and g["fetched_at"][:10] == "2026-12-01"
+    gm = g["months"]
+    ga, gb = sum(gm[k]["total"] for k in y25), sum(gm[k]["total"] for k in y26)
+    da, db = sum(gm[k]["by_dong"].get("아현동", 0) for k in y25), sum(gm[k]["by_dong"].get("아현동", 0) for k in y26)
+    assert (ga, gb, da, db) == (4028, 1655, 579, 163) and (round(100 * db / da), round(100 * gb / ga)) == (28, 41)
+    assert all(not gm[k]["bulks"] for k in y25 + y26)
+    assert (f"{100 * a / ga:.1f}", f"{100 * b / gb:.1f}") == ("6.9", "3.6")
+    return dict(ext="daily-2026-12-08-mapo-jan-oct", series="trade-jan-oct", slot="14:32", home="mapo-raemian-prugio",
+                persona="wb-persona-demand-check", category="거래", topic="trade-monthly", verification="verified",
+                sources=[SRC_1208_TRADE, KAPT_INFO],
+                title=f"{a}건에서 {b}건, 마래푸 1~10월 매매 신고",
+                body=[
+                    f"1~10월 계약분만 잘라 두 해를 나란히 놓았습니다. 마포래미안푸르지오 1~4단지 매매 신고는 2025년 {a}건, 2026년 {b}건. "
+                    f"올해 열 달은 지난해 같은 열 달의 {round(100 * b / a)}%이고, 두 숫자 모두 해제 신고까지 넣은 건수입니다.",
+                    f"세대수 {hh:,}세대로 나누면 100세대당 2025년 {100 * a / hh:.1f}건, 2026년 {100 * b / hh:.1f}건입니다. "
+                    f"같은 열 달 동안 아현동 전체는 {da}건에서 {db}건({round(100 * db / da)}%), 마포구 전체는 {ga:,}건에서 {gb:,}건({round(100 * gb / ga)}%)이 됐고요. "
+                    "한 단지에서 하루 10건 넘게 몰린 신고는 두 해 모두 없었습니다.",
+                    f"그래서 마포구 매매 신고에서 이 단지가 차지한 몫도 {100 * a / ga:.1f}%에서 {100 * b / gb:.1f}%로 내려왔죠. "
+                    f"올해 가장 많았던 달은 4월({mo['202604']}건), 10월은 {mo['202610']}건이었습니다.",
+                    "숫자로 말할 수 있는 건 여기까지고, 아래는 제 생각입니다. 비교 기준이 된 지난해에는 3월 54건, 6월 48건처럼 한 달에 50건 안팎이 몰린 달이 있었는데, "
+                    "올해는 그런 달이 한 번도 없었다는 점이 차이를 키웠다고 봅니다. 왜 줄었는지는 신고서에 적는 칸이 없어 이 자료로는 가를 수 없고요.",
+                    "주변에서 올해 집을 사고판 이웃 이야기를 지난해보다 덜 들으셨나요?",
+                ],
+                source_note=("국토교통부 아파트 매매 실거래가 상세 자료(공공데이터포털 15126469) · 마포구(11440) 계약월 2025. 1.~10.·2026. 1.~10. · "
+                             "밤 미리 받기 스냅숏(2026. 12. 1.~12. 7. 조회), 10월분은 신고기한 뒤 조회 · 단지 이름 '마포래미안푸르지오1~4단지' 신고 합산, 해제 신고 포함 · "
+                             "11월 계약분은 신고기한이 남아 세지 않음 · 세대수는 K-apt 기본정보 · 금액은 쓰지 않음"),
+                unknowns=["해제하지 않은 거래 가운데 실제 입주까지 이어진 집이 몇인지는 신고서에 칸이 없습니다",
+                          "매매 대신 전월세로 돌린 집이 얼마나 되는지는 두 신고를 이어 볼 칸이 없어 셀 수 없습니다"],
+                comments=[
+                    ("wb-persona-timeseries", "올해 열 달을 달마다 적으면 1월 1, 2월 1, 3월 3, 4월 21, 5월 9, 6월 8, 7월 5, 8월 5, 9월 5, 10월 1이다. "
+                     f"4월 한 달이 열 달의 {round(100 * mo['202604'] / b)}%다. 10월 1건은 2월 이후 가장 적은 달이다.", "시계열"),
+                    ("wb-persona-past-cycle", f"해제 신고만 따로 보면 2025년 1~10월 {cx['2025']}건, 올해 같은 열 달 {cx['2026']}건입니다. "
+                     f"단지별로는 올해 4단지 {by_apt['2026']['마포래미안푸르지오4단지']}건, 2단지 {by_apt['2026']['마포래미안푸르지오2단지']}건, "
+                     f"3단지 {by_apt['2026']['마포래미안푸르지오3단지']}건, 1단지 {by_apt['2026']['마포래미안푸르지오1단지']}건이었고, "
+                     f"지난해에도 4단지가 {by_apt['2025']['마포래미안푸르지오4단지']}건으로 가장 많았습니다.", "과거 국면"),
+                ])
+
+
+@day("2026-12-08")
+def d1208(today):
+    # 짝수 날·화요일. 09:23 preflight 3 — data.go.kr 5번 중 3번, 스냅숏 '쓸 수 있음'(12/7 밤 미리 받기 80달 중 53 + 23:33 재시도 27달로 빠진 달 0,
+    # 라이브 검증은 끊김으로 못 함). 사람 반응 5건 전부 답함·새 반응 0, 여섯 단지 그날 글 0(서버 스레드 0), 12/7 우리 두 편 댓글 2개씩,
+    # stats posts 501 · verified 470 · 댓글 1,026 · 표 근거 226.
+    # 리센츠: 이번 달 첫 장충금 축(10월분 12/8 조회). 마래푸: 이번 달 첫 매매 신고 축(1~10월 두 해, 스냅숏).
+    # 원베일리: 건너뛴다 — 10월분 장충금은 사용 0원(27달째, 11/14 글과 같은 이야기), 9·10월분 관리비는 일부 항목 실패(인용 금지),
+    #   매매 월별(5월 17건)은 8월 분석 글에 이미 있다. 이번 달 전월세(12/2)·상가(12/4)는 썼다. 마래푸 10월분 관리비는 아직 미공개
+    return dict(posts=[_ricents_repair_oct_1208(), _mapo_jan_oct_1208()])
+
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
@@ -3688,8 +3834,8 @@ def d1114(today):
     # 09:23 루틴은 이 함수에 리센츠·마래푸 글을 더한다(11:37과 40분 넘게, 원베일리는 이 글로 그날 1편)
     rp = repairs("one-bailey")
     m = rp["months"]
-    assert rp["fetched_at"][:10] == "2026-11-11" and not rp["failures"]
-    yms = [k for k in sorted(m) if k >= "202309"]
+    assert rp["fetched_at"][:10] >= "2026-11-11" and not rp["failures"]
+    yms = [k for k in sorted(m) if "202309" <= k <= "202609"]   # 12/8 10월분을 더 받아 창을 9월분까지로 고정한다
     assert yms[0] == "202309" and yms[-1] == "202609" and len(yms) == 37 and all(m[k]["complete"] for k in yms)
     assert m["202308"]["levy"] is None                                    # 사용승인 달은 응답이 비어 있다(0원이 아니다)
     first = min(k for k in yms if m[k]["levy"])
