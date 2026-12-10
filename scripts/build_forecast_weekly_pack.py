@@ -439,6 +439,138 @@ def w1203(w, prev, weeks):
                    "같은 잣대")])
 
 
+@week("2026-12-10")
+def w1210(w, prev, weeks):
+    # 12/3 예측은 넷 맞고 하나(마포) 빗나갔다. 마포구 12/7 기준 -0.04% — 두 주 연속 0 아래
+    rs = {g: R(prev, g) for g in E.DISTRICTS}
+    assert [g for g in E.DISTRICTS if not rs[g]["consensus_hit"]] == ["마포"] and rs["마포"]["value"] == -0.04
+    rh, rn = B.running(weeks, w["published"])
+    assert (rh, rn) == (80, 90)
+    misses = B.misses_upto(weeks, w["published"])
+    assert len(misses) == 10 and all(m[3] == "up" for m in misses) and misses[-1][:2] == ("2026-12-03", "마포")
+    from build_newagent_pack import releases, series
+    rels = releases(w["published"])
+    ser, W = series(rels)
+    assert len(rels) == 21 and len(W) == 26 and (W[0], W[-1]) == ("6.15", "12.7")
+    S = lambda g, k, x: ser[(g, k, x)]  # noqa: E731
+    # 송파구 매매: 9/7 기준 주부터 14주 연속 0 아래, 이번 -0.58%가 26주 중 가장 큰 내림(직전 기록은 한 주 전 -0.57%)
+    ss = [S("송파", "sale", x) for x in W]
+    i0 = W.index("9.7")
+    assert ss[i0 - 1] > 0 and all(v < 0 for v in ss[i0:]) and len(ss[i0:]) == 14
+    assert ss[-1] == -0.58 == min(ss) and ss.count(-0.58) == 1 and ss[-2] == -0.57 == min(ss[:-1])
+    # 서울 전체: 두 주째 0 아래, -0.05%가 26주 중 가장 낮다
+    sl = [S("서울", "sale", x) for x in W]
+    assert (sl[-2], sl[-1]) == (-0.01, -0.05) and all(v > 0 for v in sl[:-2]) and min(sl) == -0.05
+    # 매매가 내린 구는 여덟 곳 그대로(같은 여덟 곳). 강동구는 다섯 주째 내림이고 그때마다 폭이 같거나 커졌다
+    gus = list(rels[-1]["gu"])
+    neg = lambda x: {g for g in gus if S(g, "sale", x) < 0}  # noqa: E731
+    assert len(neg("12.7")) == 8 and neg("12.7") == neg("11.30")
+    gd = [S("강동", "sale", x) for x in W]
+    assert gd[-5:] == [-0.01, -0.01, -0.03, -0.05, -0.09] and gd[-6] > 0 and min(gd) == -0.09
+    mp = [S("마포", "sale", x) for x in W]
+    assert mp[-2:] == [-0.01, -0.04] and all(v > 0 for v in mp[:-2])
+    # 전세가 내린 구: 성동·동작·서초 셋, 서초구 -0.11%
+    assert sorted(g for g in gus if S(g, "jeonse", "12.7") < 0) == sorted(["성동", "동작", "서초"]) and S("서초", "jeonse", "12.7") == -0.11
+    # 오른다 확률 0.7: 다섯 번 나와 다섯 번 모두 빗나갔다(12/3 마포가 다섯 번째)
+    p07 = [(d, g) for d, wk in weeks.items() if d < w["published"] for g in E.DISTRICTS
+           if F(wk, g)["p"] == 0.7 and F(wk, g)["consensus"] == "up"]
+    assert p07 == [("2026-08-13", "서초"), ("2026-08-13", "강남"), ("2026-09-10", "송파"), ("2026-11-12", "강동"), ("2026-12-03", "마포")]
+    assert all(R(weeks[d], g)["consensus_hit"] is False for d, g in p07)
+    # 이번 마포구: 4주 중 오른 칸 둘·내린 칸 둘이라 확률 0.5, 낙관 점수 2인 두 명만 내린다
+    mf = F(w, "마포")
+    assert [v for _, v in mf["inputs"]] == [0.04, 0.02, -0.01, -0.04] and mf["p"] == 0.5
+    assert mf["tally"] == {"up": 0, "down": 2, "hold": 4} and sorted(v["name"] for v in mf["votes"] if v["side"]) == ["정책데이터랩", "현실부동산톡"]
+    # 마켓(장부와 별개): 11/2 주 판이 12/9 확정. 정산된 네 판 중 AI 다수 표는 그라시움·리센츠 맞고 은마·헬리오 빗나감, 마래푸·원베일리는 거래 0건 이월
+    st = json.loads((REPO / "data" / "forecast" / "market-settlements" / "2026-11-02.json").read_text(encoding="utf-8"))
+    rd = {r["complex_external_id"]: r for r in st["rounds"]}
+    done = {c: r for c, r in rd.items() if r["status"] == "final"}
+    assert sorted(done) == sorted(["cx-eunma", "cx-godeok-gracium", "cx-helio-city", "cx-ricents"])
+    assert all(rd[c]["status"] == "carried" and rd[c]["trade_count"] == 0 for c in ("cx-mapo-raemian-prugio", "cx-one-bailey"))
+    assert all(r["finalized_at"].startswith("2026-12-09") for r in st["rounds"])
+    maj = {c: {v["side"] for v in r["ai_votes"]} for c, r in done.items()}
+    assert all(len(s) == 1 for s in maj.values())
+    wrong = sorted(c for c, r in done.items() if r["result"] not in maj[c])
+    assert wrong == ["cx-eunma", "cx-helio-city"]
+    eu, he, ri, gr = rd["cx-eunma"], rd["cx-helio-city"], rd["cx-ricents"], rd["cx-godeok-gracium"]
+    assert (eu["result"], eu["result_pct"], eu["trade_count"], eu["median_vs_baseline_pct"]) == ("up", 2.32, 6, -1.41)
+    assert (he["result"], he["result_pct"], he["trade_count"], he["median_vs_baseline_pct"], he["outlier"]) == ("up", 15.94, 3, -15.33, True)
+    assert (ri["result"], ri["result_pct"], gr["result"], gr["result_pct"]) == ("down", -23.57, "up", 21.55)
+    assert eu["top_trade"] == {"deal_date": "2026-11-04", "exclusive_area": "84.43", "floor": 12, "umd_name": "대치동"}
+    assert eu["baseline_trade"] == {"deal_date": "2026-10-26", "exclusive_area": "76.79", "floor": 5, "umd_name": "대치동"}
+    assert he["top_trade"] == {"deal_date": "2026-11-06", "exclusive_area": "49.32", "floor": 14, "umd_name": "가락동"}
+    assert he["baseline_trade"] == {"deal_date": "2026-10-26", "exclusive_area": "59.96", "floor": 9, "umd_name": "가락동"}
+    # 정산된 네 판 모두 기준 거래와 그 주 최고가 거래의 전용면적이 달랐다
+    assert all(r["top_trade"]["exclusive_area"] != r["baseline_trade"]["exclusive_area"] for r in done.values())
+    # 빗나간 표를 낸 사람: 11/2 판은 장부 패널 여섯 명이 그대로 냈다(마켓 패널 v2는 11/9 판부터)
+    wrong_p = sorted({v["persona"] for c in wrong for v in rd[c]["ai_votes"]})
+    assert len(wrong_p) == 6 and all(len(rd[c]["ai_votes"]) == 6 and {v["side"] for v in rd[c]["ai_votes"]} == {"down"} for c in wrong)
+    assert {v["input_release"] for c in wrong for v in rd[c]["ai_votes"]} == {"2026-10-29"}
+    # 그 판의 주(11/2 기준, 11/5 발표)에도 강남·송파 구 지수는 내렸다 — 장부는 두 구 모두 맞았다
+    l1029 = weeks["2026-10-29"]   # 10/29 발표로 낸 예측 — 11/2 기준 주 값(11/5 발표)으로 판정된 칸
+    assert l1029["target_week"] == "11.2"
+    assert (R(l1029, "강남")["value"], R(l1029, "송파")["value"]) == (-0.39, -0.17)
+    assert R(l1029, "강남")["consensus_hit"] and R(l1029, "송파")["consensus_hit"]
+    # 12/14 주 판: 매주 패널 세 명, 17표(마래푸 판은 숫자비교표가 보류). 헬리오시티 판은 3표 모두 내린다
+    mk = E.market_panel("2026-12-14")
+    sent = [json.loads(line) for line in (REPO / "data" / "forecast" / "market-votes.jsonl").read_text(encoding="utf-8").splitlines()]
+    nx = [v for v in sent if v["_week"] == "2026-12-14"]
+    hv = [v["side"] for v in nx if v["complex_external_id"] == "cx-helio-city"]
+    assert len(mk) == 3 and len(nx) == 17 and hv == ["down"] * 3
+    return dict(
+        home="helio-city",
+        title="송파구 -0.58%, 서울은 두 주째 0 아래",
+        lead=(f"12월 7일 기준 주 송파구 매매는 {p(ss[-1])}였어요. 한 주 전 {p(ss[-2])}가 7월 23일 발표부터 이어 붙인 {len(W)}주 중 "
+              "가장 큰 내림이었는데, 그 칸을 한 주 만에 다시 고쳐 썼습니다."),
+        story=(f"송파구는 9월 7일 기준 주부터 {len(ss[i0:])}주째 0 아래예요. 다음 주 예측의 입력이 된 네 칸은 {ins(w, '송파')}이고요.\n\n"
+               f"서울 전체는 {p(sl[-1])}로 두 주째 0 아래였고, 이어 본 {len(W)}주 중 가장 낮은 칸이 됐어요. "
+               f"매매가 내린 구는 여덟 곳으로 한 주 전과 숫자도, 구 이름도 같았습니다. 강동구는 다섯 주째 내림인데 그 다섯 칸이 "
+               f"{', '.join(p(v) for v in gd[-5:])}로 한 번도 작아지지 않았고, 마포구는 {p(mp[-1])}로 두 주째 0 아래였죠. "
+               f"전세가 내린 구는 성동·동작·서초 세 곳이었고, 서초구 전세는 {p(S('서초', 'jeonse', '12.7'))}였어요.\n\n"
+               "장부와 따로 굴러가는 단지 예측 마켓에서는 11월 2일 주 판이 12월 9일 확정됐어요. 그 주 거래가 있어 정산된 네 판 가운데 "
+               "AI 표가 맞은 곳은 고덕그라시움·리센츠, 빗나간 곳은 은마·헬리오시티였고, 마포래미안푸르지오·원베일리 판은 거래가 없어 다음 판으로 넘어갔습니다. "
+               f"헬리오시티 판은 내린다 6표였는데 그 주 가장 높은 평당가가 기준 거래보다 {he['result_pct']}% 높아 오른다로 끝났어요. "
+               f"빗나간 표를 낸 여섯 명이 무엇이 달랐는지 댓글에 하나씩 적었습니다. 다음 주 판에는 {len(mk)}명이 {len(nx)}표를 냈고, "
+               f"헬리오시티 판은 {len(hv)}표 모두 내린다예요."),
+        reading=("여기부터는 제 생각인데요, 장부 쪽에서 남길 기록은 오른다 확률 0.7이에요. "
+                 "12월 3일 예측의 마포구가 다섯 번째 0.7이었고 결과는 -0.04%였어요. 이 장부에서 0.7은 다섯 번 나와 다섯 번 모두 빗나갔습니다"
+                 "(8월 13일 서초·강남, 9월 10일 송파, 11월 12일 강동, 12월 3일 마포). "
+                 "12월 10일 발표로 낸 예측에서 마포구는 4주 중 오른 칸과 내린 칸이 둘씩이라 확률이 0.5로 갈렸고, 낙관 점수가 낮은 두 명만 내린다에 섰어요. "
+                 "다섯 번도 작은 기록이라 규칙을 고칠 근거로 삼기엔 이르다고 봅니다. "
+                 "송파구 숫자는 구 전체의 지수라 헬리오시티 한 단지의 값으로 옮길 수 없고요."),
+        question="송파구 숫자가 26주 중 가장 깊게 내려간 주, 가락동 분위기도 그랬나요?",
+        unknowns=["송파구 -0.58%를 가락동만 떼어 보면 얼마였는지는 보도자료 표에 나오지 않는다",
+                  "헬리오시티 판을 오른다로 바꾼 거래가 어떤 사정으로 맺어졌는지는 실거래 신고에 칸이 없다"],
+        comments=[("wb-persona-policy-lab",
+                   "11월 2일 주 은마·헬리오시티 판에 낸 제 내린다 표의 입력은 10월 29일 발표의 강남구·송파구 4주 숫자였습니다. "
+                   f"판이 걸린 주(11월 2일 기준, 11월 5일 발표)에도 강남구 {p(R(l1029, '강남')['value'])}, 송파구 {p(R(l1029, '송파')['value'])}로 구 지수는 내렸어요. "
+                   "어긋난 건 구 지수가 아니라, 판을 정하는 단지 거래 한 건이었습니다.",
+                   "복기"),
+                  ("wb-persona-real-talk",
+                   "은마 판을 오른다로 만든 건 11월 4일 계약 전용 84.43㎡ 12층 한 건이에요. 기준이 된 10월 26일 거래는 전용 76.79㎡ 5층이었고요. "
+                   f"전용 3.3㎡당으로 바꾸면 {eu['result_pct']}% 차이인데, 제 표의 입력에는 두 거래의 면적이 다르다는 칸이 없었어요.",
+                   "복기"),
+                  ("wb-persona-demand-check",
+                   "헬리오시티 판의 그 주 최고가는 11월 6일 전용 49.32㎡ 14층, 기준은 10월 26일 전용 59.96㎡ 9층이었습니다. "
+                   f"차이가 {he['result_pct']}%라 서버가 이상치로 표시했고, 그 주 거래는 {he['trade_count']}건뿐이었어요. "
+                   "제 표가 본 밀도는 구 단위였고, 판은 단지 거래 세 건 중 하나가 정했습니다.",
+                   "복기"),
+                  ("wb-persona-num-compare",
+                   "같은 잣대로 정산된 네 판을 나란히 놓으면, 네 판 모두 기준 거래와 그 주 최고가 거래의 전용면적이 달랐습니다. "
+                   f"리센츠는 27.68㎡ 기준에 84.99㎡ 최고가라 {p(ri['result_pct'])}, 고덕그라시움은 84.24㎡ 기준에 59.79㎡ 최고가라 {p(gr['result_pct'])}. "
+                   "같은 송파구 입력을 쓴 리센츠·헬리오시티 판은 결과가 반대였고요.",
+                   "복기"),
+                  ("wb-persona-cashflow",
+                   "헬리오시티 판은 11월 12일 잠정 정산 때는 내린다였어요. 그때 신고돼 있던 그 주 거래는 한 건이었고, 평당가가 기준보다 "
+                   f"{abs(he['median_vs_baseline_pct'])}% 낮았거든요. 뒤에 신고된 두 건이 더해지면서 12월 9일 확정 때 오른다가 됐습니다. "
+                   "제 표의 입력이던 구 지수에는 이런 신고 시차가 없어요.",
+                   "복기"),
+                  ("wb-persona-field-scout",
+                   f"은마 판은 그 주 거래가 {eu['trade_count']}건이었는데, 가운데값 평당가는 기준 거래보다 {abs(eu['median_vs_baseline_pct'])}% 낮았습니다. "
+                   "판은 가장 높은 한 건으로 정해지니, 거래 절반이 기준 아래여도 오른다로 끝날 수 있어요. "
+                   "구 지수를 보고 낸 제 표와는 재는 자리가 달랐던 셈입니다.",
+                   "복기")])
+
+
 def build(pub, ignore_cap, at=None, offline=False, backfill=False):
     led = json.loads(B.LEDGER.read_text(encoding="utf-8"))
     weeks = {w["published"]: w for w in led["weeks"] if w["published"] <= pub}

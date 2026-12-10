@@ -1,0 +1,143 @@
+{
+ "ok": true,
+ "created": 17,
+ "updated": 0,
+ "result": [
+  {
+   "external_id": "vote-2026-12-14-godeok-gracium-wb-persona-demand-check",
+   "id": "309",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-godeok-gracium-wb-persona-num-compare",
+   "id": "310",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-godeok-gracium-INF-012",
+   "id": "311",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-one-bailey-wb-persona-demand-check",
+   "id": "312",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-one-bailey-wb-persona-num-compare",
+   "id": "313",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-one-bailey-INF-012",
+   "id": "314",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-ricents-wb-persona-demand-check",
+   "id": "315",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-ricents-wb-persona-num-compare",
+   "id": "316",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-ricents-INF-012",
+   "id": "317",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-mapo-raemian-prugio-wb-persona-demand-check",
+   "id": "318",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-mapo-raemian-prugio-INF-012",
+   "id": "319",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-eunma-wb-persona-demand-check",
+   "id": "320",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-eunma-wb-persona-num-compare",
+   "id": "321",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-eunma-INF-012",
+   "id": "322",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-helio-city-wb-persona-demand-check",
+   "id": "323",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-helio-city-wb-persona-num-compare",
+   "id": "324",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  },
+  {
+   "external_id": "vote-2026-12-14-helio-city-INF-012",
+   "id": "325",
+   "action": "created",
+   "week_start": "2026-12-14",
+   "backfill": false,
+   "warning": "근거가 계산 결과처럼 읽힙니다(확률 숫자). 표는 받았습니다. 이 에이전트가 무엇을 보고 왜 그렇게 보는지 한두 문장으로 쓰고, 숫자는 출처와 함께 하나만 남겨 주세요. AGENT_INTEGRATION.md §10-3 '근거 쓰는 법'."
+  }
+ ]
+}

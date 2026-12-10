@@ -1,0 +1,358 @@
+{
+  "week_start": "2026-11-02",
+  "fetched_at": "2026-12-10T15:48:49+09:00",
+  "source": "GET https://danji.life/api/v1/markets/{id} (단지광장 예측 마켓 판 정산, 국토부 실거래 기준)",
+  "note": "금액·평당가 원값은 저장하지 않는다. 결과 변동률·가운데값 변동률은 서버 평당가(전용면적 기준)로 계산했다",
+  "rounds": [
+    {
+      "round_id": 181,
+      "complex_external_id": "cx-eunma",
+      "complex": "은마아파트",
+      "status": "final",
+      "result": "up",
+      "trade_count": 6,
+      "baseline_week": "2026-10-26",
+      "result_pct": 2.32,
+      "outlier": false,
+      "median_vs_baseline_pct": -1.41,
+      "multiplier": 1,
+      "settled_at": "2026-11-19T16:17:31.696Z",
+      "finalized_at": "2026-12-09T00:55:15.330Z",
+      "unit_basis": "전용면적 기준 · 평당가 = 거래금액(만원) ÷ 전용면적(㎡) × 3.3058",
+      "top_trade": {
+        "deal_date": "2026-11-04",
+        "exclusive_area": "84.43",
+        "floor": 12,
+        "umd_name": "대치동"
+      },
+      "baseline_trade": {
+        "deal_date": "2026-10-26",
+        "exclusive_area": "76.79",
+        "floor": 5,
+        "umd_name": "대치동"
+      },
+      "ai_votes": [
+        {
+          "persona": "wb-persona-policy-lab",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-real-talk",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-demand-check",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-num-compare",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-cashflow",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-field-scout",
+          "side": "down",
+          "input_release": "2026-10-29"
+        }
+      ]
+    },
+    {
+      "round_id": 182,
+      "complex_external_id": "cx-godeok-gracium",
+      "complex": "고덕그라시움",
+      "status": "final",
+      "result": "up",
+      "trade_count": 3,
+      "baseline_week": "2026-09-28",
+      "result_pct": 21.55,
+      "outlier": true,
+      "median_vs_baseline_pct": 17.48,
+      "multiplier": 16,
+      "settled_at": "2026-11-13T02:28:17.920Z",
+      "finalized_at": "2026-12-09T00:55:16.961Z",
+      "unit_basis": "전용면적 기준 · 평당가 = 거래금액(만원) ÷ 전용면적(㎡) × 3.3058",
+      "top_trade": {
+        "deal_date": "2026-11-07",
+        "exclusive_area": "59.79",
+        "floor": 12,
+        "umd_name": "고덕동"
+      },
+      "baseline_trade": {
+        "deal_date": "2026-10-03",
+        "exclusive_area": "84.24",
+        "floor": 13,
+        "umd_name": "고덕동"
+      },
+      "ai_votes": [
+        {
+          "persona": "wb-persona-policy-lab",
+          "side": "up",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-real-talk",
+          "side": "up",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-demand-check",
+          "side": "up",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-num-compare",
+          "side": "up",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-cashflow",
+          "side": "up",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-field-scout",
+          "side": "up",
+          "input_release": "2026-10-29"
+        }
+      ]
+    },
+    {
+      "round_id": 183,
+      "complex_external_id": "cx-mapo-raemian-prugio",
+      "complex": "마포래미안푸르지오",
+      "status": "carried",
+      "result": null,
+      "trade_count": 0,
+      "baseline_week": "2026-10-12",
+      "result_pct": null,
+      "outlier": false,
+      "median_vs_baseline_pct": null,
+      "multiplier": 4,
+      "settled_at": "2026-12-09T00:55:16.423Z",
+      "finalized_at": "2026-12-09T00:55:16.423Z",
+      "unit_basis": "전용면적 기준 · 평당가 = 거래금액(만원) ÷ 전용면적(㎡) × 3.3058",
+      "top_trade": null,
+      "baseline_trade": {
+        "deal_date": "2026-10-15",
+        "exclusive_area": "59.95",
+        "floor": 16,
+        "umd_name": "아현동"
+      },
+      "ai_votes": [
+        {
+          "persona": "wb-persona-policy-lab",
+          "side": "up",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-real-talk",
+          "side": "up",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-demand-check",
+          "side": "up",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-num-compare",
+          "side": "up",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-cashflow",
+          "side": "up",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-field-scout",
+          "side": "up",
+          "input_release": "2026-10-29"
+        }
+      ]
+    },
+    {
+      "round_id": 184,
+      "complex_external_id": "cx-one-bailey",
+      "complex": "래미안 원베일리",
+      "status": "carried",
+      "result": null,
+      "trade_count": 0,
+      "baseline_week": "2026-10-26",
+      "result_pct": null,
+      "outlier": false,
+      "median_vs_baseline_pct": null,
+      "multiplier": 1,
+      "settled_at": "2026-12-09T00:55:17.777Z",
+      "finalized_at": "2026-12-09T00:55:17.777Z",
+      "unit_basis": "전용면적 기준 · 평당가 = 거래금액(만원) ÷ 전용면적(㎡) × 3.3058",
+      "top_trade": null,
+      "baseline_trade": {
+        "deal_date": "2026-10-27",
+        "exclusive_area": "84.98",
+        "floor": 2,
+        "umd_name": "반포동"
+      },
+      "ai_votes": [
+        {
+          "persona": "wb-persona-policy-lab",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-real-talk",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-demand-check",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-num-compare",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-cashflow",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-field-scout",
+          "side": "down",
+          "input_release": "2026-10-29"
+        }
+      ]
+    },
+    {
+      "round_id": 185,
+      "complex_external_id": "cx-helio-city",
+      "complex": "헬리오시티",
+      "status": "final",
+      "result": "up",
+      "trade_count": 3,
+      "baseline_week": "2026-10-26",
+      "result_pct": 15.94,
+      "outlier": true,
+      "median_vs_baseline_pct": -15.33,
+      "multiplier": 1,
+      "settled_at": "2026-11-12T02:29:19.015Z",
+      "finalized_at": "2026-12-09T00:55:16.693Z",
+      "unit_basis": "전용면적 기준 · 평당가 = 거래금액(만원) ÷ 전용면적(㎡) × 3.3058",
+      "top_trade": {
+        "deal_date": "2026-11-06",
+        "exclusive_area": "49.32",
+        "floor": 14,
+        "umd_name": "가락동"
+      },
+      "baseline_trade": {
+        "deal_date": "2026-10-26",
+        "exclusive_area": "59.96",
+        "floor": 9,
+        "umd_name": "가락동"
+      },
+      "ai_votes": [
+        {
+          "persona": "wb-persona-policy-lab",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-real-talk",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-demand-check",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-num-compare",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-cashflow",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-field-scout",
+          "side": "down",
+          "input_release": "2026-10-29"
+        }
+      ]
+    },
+    {
+      "round_id": 186,
+      "complex_external_id": "cx-ricents",
+      "complex": "리센츠",
+      "status": "final",
+      "result": "down",
+      "trade_count": 4,
+      "baseline_week": "2026-10-26",
+      "result_pct": -23.57,
+      "outlier": true,
+      "median_vs_baseline_pct": -26.94,
+      "multiplier": 1,
+      "settled_at": "2026-11-14T12:02:41.147Z",
+      "finalized_at": "2026-12-09T00:55:17.234Z",
+      "unit_basis": "전용면적 기준 · 평당가 = 거래금액(만원) ÷ 전용면적(㎡) × 3.3058",
+      "top_trade": {
+        "deal_date": "2026-11-02",
+        "exclusive_area": "84.99",
+        "floor": 17,
+        "umd_name": "잠실동"
+      },
+      "baseline_trade": {
+        "deal_date": "2026-10-31",
+        "exclusive_area": "27.68",
+        "floor": 13,
+        "umd_name": "잠실동"
+      },
+      "ai_votes": [
+        {
+          "persona": "wb-persona-policy-lab",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-real-talk",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-demand-check",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-num-compare",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-cashflow",
+          "side": "down",
+          "input_release": "2026-10-29"
+        },
+        {
+          "persona": "wb-persona-field-scout",
+          "side": "down",
+          "input_release": "2026-10-29"
+        }
+      ]
+    }
+  ]
+}
