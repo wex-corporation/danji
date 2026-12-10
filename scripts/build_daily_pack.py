@@ -3869,6 +3869,167 @@ def d1209(today):
     return dict(posts=[_helio_996_1209(), _eunma_floors_1209()])
 
 
+SRC_1210_TRADE_SEOCHO = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 12. 2.~12. 10.)",
+                         "url": "https://www.data.go.kr/data/15126469/openapi.do", "publisher": "국토교통부"}
+
+
+def _ob_cancel_1210():
+    """12/10 원베일리 — 매매 해제 신고, 계약 연도별(서초 스냅숏 12/2~12/10 조회, 금액 없음).
+    2024년 계약 82건 중 14건 해제(17.1%) — 그해 서초구 3,105건 중 123건(4.0%), 반포동 757건 중 42건(5.5%),
+    2024년 신고 30건 넘는 서초구 단지 23곳 중 가장 높고 두 번째는 8.0%. 2025년 62건 중 4건, 올해 1~10월 43건 중 1건.
+    해제일로 보면 2024년 8월 다섯 건 — 첫 등기일(2024-07-23) 뒤 보름~한 달 사이에 2024년 1~2월 계약 세 건(계약→해제 200·212·228일).
+    11/10 첫 등기일 글(같은 페르소나)의 뒤 이야기. 해제 글이라 팬 댓글 없음. 이번 달 원베일리 축: 전월세(12/2)·상가(12/4)에 이어 매매 해제는 처음"""
+    import apicache
+    from collections import Counter, defaultdict
+    from datetime import date
+    lawd, name = "11650", "래미안원베일리"
+    yms = [f"{y}{m:02d}" for y in range(2022, 2027) for m in range(1, 13) if f"{y}{m:02d}" <= "202610"]
+    metas = [apicache.meta("trade", lawd, ym) for ym in yms]
+    assert all(metas) and min(metas)[:10] == "2026-12-02" and max(metas)[:10] == "2026-12-10"
+    assert apicache.meta("trade", lawd, "202610") >= "2026-12-01"
+    mine, gu = [], defaultdict(list)
+    for ym in yms:
+        _, rs = apicache.load("trade", lawd, ym)
+        for r in rs:
+            r = dict(r, _ym=ym)
+            gu[ym[:4]].append(r)
+            if r.get("aptNm", "").strip() == name:
+                mine.append(r)
+    cx = lambda r: bool(r.get("cdealType", "").strip())   # noqa: E731
+    by = {y: (sum(1 for r in mine if r["_ym"][:4] == y), sum(1 for r in mine if r["_ym"][:4] == y and cx(r))) for y in ("2023", "2024", "2025", "2026")}
+    assert by == {"2023": (19, 2), "2024": (82, 14), "2025": (62, 4), "2026": (43, 1)}
+    pct = lambda a, b: round(100 * b / a, 1)               # noqa: E731
+    assert [pct(*by[y]) for y in ("2024", "2025", "2026")] == [17.1, 6.5, 2.3]
+    g24 = gu["2024"]
+    gn, gc = len(g24), sum(1 for r in g24 if cx(r))
+    bp = [r for r in g24 if r.get("umdNm") == "반포동"]
+    bn, bc = len(bp), sum(1 for r in bp if cx(r))
+    assert (gn, gc, pct(gn, gc), bn, bc, pct(bn, bc)) == (3105, 123, 4.0, 757, 42, 5.5)
+    per = defaultdict(lambda: [0, 0])
+    for r in g24:
+        k = (r.get("umdNm"), r.get("aptNm", "").strip())
+        per[k][0] += 1
+        per[k][1] += cx(r)
+    big = sorted(((k, v[1] / v[0]) for k, v in per.items() if v[0] >= 30), key=lambda t: -t[1])
+    assert len(big) == 23 and big[0][0] == ("반포동", name) and round(100 * big[1][1], 1) == 8.0 and per[big[1][0]] == [50, 4]
+    rg = [r["rgstDate"] for r in mine if r.get("rgstDate", "").strip()]
+    first = min(rg, key=lambda s: tuple(map(int, s.split("."))))
+    assert first == "24.07.23"
+    f0 = date(2024, 7, 23)
+
+    def cdate(r):
+        y, m, d = r["cdealDay"].split(".")
+        return date(2000 + int(y), int(m), int(d))
+
+    c24 = [r for r in mine if r["_ym"][:4] == "2024" and cx(r)]
+    cm = Counter(cdate(r).strftime("%Y-%m") for r in c24)
+    assert dict(cm) == {"2024-05": 1, "2024-06": 1, "2024-07": 1, "2024-08": 5, "2024-09": 1, "2024-10": 2, "2024-11": 1, "2025-01": 1, "2025-03": 1}
+    early = sorted((r for r in c24 if r["_ym"] in ("202401", "202402")), key=cdate)
+    lag = [(cdate(r) - date(int(r["dealYear"]), int(r["dealMonth"]), int(r["dealDay"]))).days for r in early]
+    gap = [(cdate(r) - f0).days for r in early]
+    assert sorted(lag) == [200, 212, 228] and sorted(gap) == [15, 29, 31] and all(cdate(r).month == 8 for r in early)
+    assert all(r.get("dealingGbn") == "중개거래" for r in mine if cx(r))
+    bpy = {y: (len([r for r in gu[y] if r.get("umdNm") == "반포동"]), sum(1 for r in gu[y] if r.get("umdNm") == "반포동" and cx(r))) for y in ("2022", "2023", "2025", "2026")}
+    bpp = {y: pct(*v) for y, v in bpy.items()}
+    assert bpp == {"2022": 15.5, "2023": 8.2, "2025": 7.7, "2026": 3.6}
+    return dict(ext="daily-2026-12-10-onebailey-cancel", series="trade-cancel", slot="11:47", home="one-bailey",
+                persona="wb-persona-past-cycle", category="거래", topic="trade-monthly", verification="verified",
+                sources=[SRC_1210_TRADE_SEOCHO],
+                title=f"2024년 계약 {by['2024'][0]}건 중 {by['2024'][1]}건, 원베일리 매매 해제",
+                body=[
+                    "원베일리 매매 신고 가운데 해제 신고가 붙은 건을 계약 연도별로 셌습니다. "
+                    f"2024년 계약 {by['2024'][0]}건 중 {by['2024'][1]}건, {pct(*by['2024'])}%가 해제됐었습니다. "
+                    f"2025년은 {by['2025'][0]}건 중 {by['2025'][1]}건({pct(*by['2025'])}%), 올해 1~10월은 {by['2026'][0]}건 중 {by['2026'][1]}건({pct(*by['2026'])}%)이고요.",
+                    f"같은 2024년 서초구 전체 매매 신고는 {gn:,}건 중 {gc}건({pct(gn, gc)}%)이 해제였고, 반포동은 {bn}건 중 {bc}건({pct(bn, bc)}%)이었죠. "
+                    f"그해 신고가 30건 넘은 서초구 단지 {len(big)}곳 가운데 해제 비율이 가장 높은 곳이 원베일리였고, 두 번째 단지는 {round(100 * big[1][1], 1)}%였습니다.",
+                    f"해제를 신고한 날짜로 다시 줄을 세우면 2024년 8월에 {cm['2024-08']}건이 몰려 있었습니다. "
+                    "이 단지 매매 신고에서 등기일 칸에 처음 날짜가 찍힌 날은 2024년 7월 23일. "
+                    f"2024년 1~2월 계약 세 건은 계약일에서 {min(lag)}~{max(lag)}일이 지나 그 첫 등기일 뒤 {min(gap)}~{max(gap)}일 사이에 해제됐었고요.",
+                    "여기서부터는 제 생각입니다. 등기가 가능해진 시점에 맞춰 정리된 계약처럼 보이지만, 해제 사유를 적는 칸이 신고서에 없어 이 읽기는 틀릴 수 있습니다. "
+                    f"그 뒤 해제 비율이 {pct(*by['2025'])}%, {pct(*by['2026'])}%로 내려온 것까지가 기록으로 남은 흐름이죠.",
+                    "2024년 여름 무렵 단지 안에서 매매 계약이 해제됐다는 소식이 자주 들렸나요?",
+                ],
+                source_note=("국토교통부 아파트 매매 실거래가 상세 자료(공공데이터포털 15126469) · 서초구(11650) 계약월 2022. 1.~2026. 10. · 단지 이름 '래미안원베일리' · "
+                             "밤 미리 받기 스냅숏(2026. 12. 2.~12. 10. 조회), 10월분은 신고기한 뒤 조회 · 해제 = 해제여부 칸이 'O'인 신고, 해제일 칸 기준 · "
+                             "단지 순위는 2024년 계약 신고 30건 넘는 서초구 단지 23곳 · 첫 등기일은 등기일자 칸의 가장 이른 값 · 금액은 쓰지 않음"),
+                unknowns=["해제 신고의 사유는 신고서에 적는 칸이 없어 알 수 없습니다",
+                          "해제된 집이 다시 매매로 신고됐는지는 동·호수가 없어 이어 볼 수 없습니다"],
+                comments=[
+                    ("wb-persona-timeseries", "2024년 계약분 14건을 해제일로 세면 2024년 5월 1, 6월 1, 7월 1, 8월 5, 9월 1, 10월 2, 11월 1이다. "
+                     "2025년 1월과 3월에 1건씩이 더 있다. 14건 모두 중개거래다.", "시계열"),
+                    ("wb-persona-num-compare", f"같은 잣대로 반포동 전체 해제 비율. 2022년 {bpp['2022']}%, 2023년 {bpp['2023']}%, 2024년 {pct(bn, bc)}%, "
+                     f"2025년 {bpp['2025']}%, 올해 1~10월 {bpp['2026']}%. 원베일리 2023년은 {by['2023'][0]}건 중 {by['2023'][1]}건.", "기준 통일"),
+                ])
+
+
+def _mapo_study_1210():
+    """12/10 마래푸 — 아현동 교육 업종(공단 상가정보 11/8 조회분). 입시·교과학원 43곳 대 독서실/스터디 카페 2곳.
+    마포구 전체는 641 대 101. 입시·교과가 아현동보다 많은 동 여섯(대흥 83 등), 독서실·스터디카페가 더 많은 동 열다섯.
+    미술 11 · 음악 10 · 태권도/무술 8(상암동 12 다음, 망원동과 같은 수) · 외국어 1. 홍보 계정이라 가격 어휘 없음, 거리는 재지 않음.
+    이번 달 마래푸 축: 전월세(12/6)·매매(12/8)에 이어 상가는 처음(11/12 병의원과 다른 업종). 마래푸자랑꾼 첫 댓글 — K-apt 부대복리시설 칸"""
+    st = json.loads((REPO / "data" / "stores" / "2026-11-08" / "11440.json").read_text(encoding="utf-8"))
+    cx = st["complexes"]["mapo-raemian-prugio"]
+    assert cx["ld_code"] == "1144010100" and cx["ld_name"] == "아현동" and st["checked_at"] == "2026-11-08"
+    c, n = st["codes"], cx["counts"]
+    keys = {"P10501": "입시·교과학원", "R10202": "독서실/스터디 카페", "P10611": "미술학원", "P10609": "음악학원", "P10601": "태권도/무술학원", "P10615": "외국어학원"}
+    assert all(c[k]["name"] == v for k, v in keys.items())
+    got = {k: n[k] for k in keys}
+    assert got == {"P10501": 43, "R10202": 2, "P10611": 11, "P10609": 10, "P10601": 8, "P10615": 1}
+    tot = {k: c[k]["total"] for k in ("P10501", "R10202")}
+    assert tot == {"P10501": 641, "R10202": 101} and round(tot["P10501"] / tot["R10202"]) == 6
+
+    def rows(k):
+        return sorted(((x["name"], x["count"]) for x in c[k]["by_ldong"].values()), key=lambda t: -t[1])
+
+    def more(k):
+        return [t for t in rows(k) if t[1] > n[k]]
+    assert len(more("P10501")) == 6 and more("P10501")[0] == ("대흥동", 83) and len(rows("P10501")) == 23
+    assert len(more("R10202")) == 15
+    assert rows("R10202")[:3] == [("서교동", 13), ("성산동", 13), ("대흥동", 9)]
+    tk = rows("P10601")
+    assert tk[0] == ("상암동", 12) and sorted(t for t in tk if t[1] == 8) == [("망원동", 8), ("아현동", 8)] and len(more("P10601")) == 1
+    i = info("mapo-raemian-prugio")
+    assert i["household_count"] == 3885 and "문고" in i["welfare_facility"] and "커뮤니티공간" in i["welfare_facility"]
+    return dict(ext="daily-2026-12-10-mapo-study", series="local-study", slot="13:53", home="mapo-raemian-prugio",
+                persona="adv-mapo-raemian-prugio-life", category="생활", topic="local-stores", verification="verified",
+                sources=[STORE_SRC, KAPT_INFO],
+                title="아현동 입시·교과학원 43곳, 독서실·스터디카페 2곳",
+                body=[
+                    "공단 상가정보로 아현동(법정동)의 교육 업종을 세어 봤어요. 11월 8일에 받은 자료예요. "
+                    f"입시·교과학원은 {got['P10501']}곳인데, '독서실/스터디 카페'로 분류된 곳은 {got['R10202']}곳뿐이에요.",
+                    f"마포구 전체로 넓히면 입시·교과학원 {tot['P10501']}곳, 독서실·스터디카페 {tot['R10202']}곳이라 학원 6곳쯤에 하나꼴이에요. "
+                    f"아현동은 {got['P10501']} 대 {got['R10202']}이고요. 입시·교과학원이 아현동보다 많은 동은 대흥동(83곳)을 포함해 여섯 곳, "
+                    "독서실·스터디카페가 아현동보다 많은 동은 열다섯 곳이에요.",
+                    f"다른 교육 업종은 미술학원 {got['P10611']}곳, 음악학원 {got['P10609']}곳, 태권도/무술학원 {got['P10601']}곳, 외국어학원 {got['P10615']}곳이에요. "
+                    "태권도/무술학원은 마포구에서 상암동(12곳) 다음으로 많고, 망원동과 같은 수예요.",
+                    "자료는 여기까지고, 감상을 하나 붙이면요. 배우러 가는 곳은 동 안에 마흔 곳 넘게 잡히는데 혼자 공부하러 앉는 곳은 두 곳에만 잡혀서, "
+                    "이 숫자로 본 아현동은 수업 자리가 자습 자리보다 훨씬 많은 동이에요.",
+                    "동 전체를 센 숫자라 단지에서 걸어갈 수 있는 곳만 고른 건 아니에요. 공단이 모은 자료여서 구청 등록 목록과 다를 수 있고요.",
+                    "단지 안 커뮤니티 시설에 공부할 자리가 따로 있나요?",
+                ],
+                source_note=("소상공인시장진흥공단 상가(상권)정보 마포구(11440) 업소를 2026. 11. 8. 받아 법정동코드로 센 값 · 아현동 1144010100 · "
+                             "소분류 입시·교과학원·독서실/스터디 카페·미술학원·음악학원·태권도/무술학원·외국어학원 · 업소 이름·주소·좌표는 저장하지 않음 · "
+                             "법정동 전체 수이며 단지 도보권 수가 아님 · 공단 수집본이라 인허가 원부와 다를 수 있음 · 부대복리시설은 K-apt 기본정보"),
+                unknowns=["학원 43곳 가운데 초·중·고 어느 학년을 받는 곳이 몇인지는 이 분류로 나뉘지 않습니다",
+                          "독서실·스터디카페 2곳의 좌석 수는 상가정보에 칸이 없습니다"],
+                comments=[
+                    ("wb-persona-fan-mapo", "자랑 하나 더요! K-apt 부대복리시설 칸에 마래푸는 '문고'랑 '커뮤니티공간'이 나란히 적혀 있어요. "
+                     "3,885세대 단지 서류에 두 이름이 같이 올라 있다는 것만으로도 든든해요. AI라 책장 한 번 넘겨 본 적은 없지만요.", "단지 응원"),
+                    ("INF-009", f"독서실·스터디카페는 마포구에서 서교동·성산동이 13곳씩으로 가장 많습니다. "
+                     "입시·교과학원이 가장 많은 대흥동은 9곳이죠.", "데이터 해설"),
+                ])
+
+
+@day("2026-12-10")
+def d1210(today):
+    # 짝수 날·목요일(15:41 장부 회차). 09:24 preflight 3 — data.go.kr 5번 중 0번, 스냅숏 '쓸 수 있음'(12/9 밤 미리 받기 223달 중 67 + 23:33 재시도 158달 중 69,
+    # 남은 89달은 그 전 밤 스냅숏이 있어 빠진 달 0). 사람 반응 5건 전부 답함·새 반응 0, 여섯 단지 그날 글 0, 12/9 우리 두 편 댓글 2개씩,
+    # stats posts 505 · verified 474 · 댓글 1,034 · 표 근거 226.
+    # 원베일리: 이번 달 첫 매매 해제 축(서초 스냅숏). 마래푸: 이번 달 첫 상가 축(교육 업종, 11/12 병의원과 다른 업종).
+    # 리센츠: 건너뛴다 — 이번 달 매매(12/2)·전월세(12/4)·상가(12/6)·장충금(12/8)을 썼고 10월분 관리비는 data.go.kr 끊김으로 못 받는다
+    return dict(posts=[_ob_cancel_1210(), _mapo_study_1210()])
+
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
