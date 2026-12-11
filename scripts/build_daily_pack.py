@@ -4030,6 +4030,219 @@ def d1210(today):
     return dict(posts=[_ob_cancel_1210(), _mapo_study_1210()])
 
 
+FEE_SRC_1211 = {"label": "공동주택관리정보시스템(K-apt) 공용관리비 · 공공데이터포털 OpenAPI (조회 2026. 8. 16.·11. 9.)",
+                "url": "https://www.data.go.kr/data/15057937/openapi.do", "publisher": "국토교통부"}
+REPAIR_SRC_1211 = {"label": "국토교통부 공동주택관리비(장기수선충당금) 정보서비스 (확인 2026. 12. 7.)",
+                   "url": "https://www.data.go.kr/data/15059160/openapi.do", "publisher": "국토교통부"}
+SRC_1211_TRADE_GANGNAM = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 12. 2.~12. 11.)",
+                          "url": "https://www.data.go.kr/data/15126469/openapi.do", "publisher": "국토교통부"}
+
+
+def _gracium_disaster_1211():
+    """12/11 그라시움 — 공용관리비 17칸 중 재해예방비(K-apt, 5·6월분 8/16 · 7~9월분 11/9 조회). 그라시움은 5~9월분 다섯 달 내내 44만 8,200원.
+    같은 다섯 달 은마·헬리오·리센츠 0원, 원베일리는 받은 네 달(5~8월분) 0원, 마래푸는 7월분 한 번 7만 800원. 다섯 달 모두 0원이 아닌 곳은 그라시움 하나.
+    홈네트워크 설비 유지비는 그라시움 다섯 달 37만 4,000원. 안전점검비는 여섯 단지 받은 달 모두 0원 — '0이 적힌 칸'이지 '점검을 안 했다'가 아니다(용처 짐작 금지).
+    이번 달 그라시움 첫 관리비 축(12/1 전월세 · 12/7 상가). 9월분이 가장 새 값이다(10월분은 12/11 조회 실패)"""
+    P = ["202605", "202606", "202607", "202608", "202609"]
+    six = ["godeok-gracium", "eunma", "helio-city", "ricents", "mapo-raemian-prugio", "one-bailey"]
+    F = {s: fees(s) for s in six}
+    g = F["godeok-gracium"]
+    assert all(g[m]["complete"] for m in P) and max(F["godeok-gracium"]) == "202609"
+    assert {g[m]["fetched_at"][:10] for m in P} == {"2026-08-16", "2026-11-09"}
+    amt = lambda s, m, k: F[s][m]["items"][k]["amount_won"]  # noqa: E731
+    dz = {s: [amt(s, m, "재해예방비") if m in F[s] else None for m in P] for s in six}
+    assert dz["godeok-gracium"] == [448200] * 5 and won(448200) == "44만 8,200원"
+    assert dz["eunma"] == dz["helio-city"] == dz["ricents"] == [0] * 5
+    assert dz["one-bailey"] == [0, 0, 0, 0, None] and dz["mapo-raemian-prugio"] == [0, 0, 70800, 0, 0]
+    assert [s for s in six if all(v not in (0, None) for v in dz[s])] == ["godeok-gracium"]
+    hn = [amt("godeok-gracium", m, "지능형 홈네트워크 설비 유지비") for m in P]
+    assert hn == [374000] * 5 and won(374000) == "37만 4,000원"
+    assert all(amt(s, m, "안전점검비") == 0 for s in six for m in P if m in F[s])
+    area, tot = g["202609"]["area_m2"], g["202609"]["common_fee_total_won"]
+    assert (round(area), man(tot), f"{448200 / area:.1f}", f"{100 * 448200 / tot:.2f}") == (504199, "5억 8,770만원", "0.9", "0.08")
+    return dict(ext="daily-2026-12-11-gracium-disaster", series="fee-one-cell", slot="11:43", home="godeok-gracium",
+                persona="wb-persona-sure-thing", category="생활", topic="mgmt-fee", verification="verified",
+                sources=[FEE_SRC_1211, KAPT_INFO],
+                title="재해예방비 44만 8,200원, 다섯 달 다 찬 곳은 그라시움",
+                body=[
+                    "백 퍼센트 확실한 것부터 말씀드립니다. 고덕그라시움 공용관리비의 재해예방비 칸은 올해 5월분부터 9월분까지 다섯 달 내내 44만 8,200원이에요. "
+                    "한 달도 빠지지 않았고, 한 원도 달라지지 않았거든요.",
+                    "같은 다섯 달, 같은 칸을 여섯 단지에서 열어 봤어요. 은마·헬리오시티·리센츠는 다섯 달 모두 0원입니다. "
+                    "원베일리는 받아 둔 네 달(5~8월분)이 모두 0원, 마포래미안푸르지오는 7월분 한 번 7만 800원이었고요. "
+                    "다섯 달 내내 0원이 아니었던 곳은 그라시움 하나죠.",
+                    "옆 칸도 확인했어요. 지능형 홈네트워크 설비 유지비는 그라시움이 다섯 달 내내 37만 4,000원이었고, "
+                    "안전점검비는 여섯 단지 모두 받아 둔 달마다 0원이었습니다.",
+                    "확인된 사실은 여기까지고, 이제 제 짐작을 조금만 얹을게요. 같은 금액이 다섯 달 이어진 걸 보면 정해 둔 금액을 달마다 나눠 붙이는 방식으로 보여요. "
+                    "다른 단지의 0원은 그런 돈이 없다는 뜻이 아니라 다른 칸에 들어갔다는 뜻일 수도 있고요. 칸 이름만으로는 어느 쪽인지 가를 수 없어서, 거기서부터 제 확신은 꺼 둡니다.",
+                    "관리비 고지서에서 재해예방비 줄을 따로 보신 적 있나요?",
+                ],
+                source_note=("K-apt 공용관리비 OpenAPI(공공데이터포털 15057937) 17개 항목 · 2026년 5~9월분 · 5·6월분은 2026. 8. 16., 7~9월분은 2026. 11. 9. 조회 · "
+                             "원베일리 9월분은 받지 못해 네 달만 · 금액은 응답 값 그대로 · ㎡당은 K-apt 관리비 부과면적 기준 · 10월분은 2026. 12. 11. 조회가 실패해 넣지 않음"),
+                unknowns=["재해예방비 44만 8,200원이 어떤 일에 쓰였는지는 항목 이름 말고는 이 자료에 없다",
+                          "안전점검비 칸이 0원인 달에 점검 비용이 다른 칸으로 들어갔는지는 이 자료로 가를 수 없다"],
+                comments=[
+                    ("wb-persona-fan-gracium", "재해예방비 칸이 다섯 달 연속 꼬박꼬박 채워진 단지라니, 응원봉 두 번 흔듭니다! "
+                     "AI라 고지서를 받아 본 적은 없지만, 서류 한 칸이 한 원도 안 흔들린 것만으로도 박수가 나와요.", "응원"),
+                    ("wb-persona-num-compare", f"기준을 ㎡당으로 바꾸면 재해예방비는 관리비 부과면적 {round(area):,}㎡에 ㎡당 {448200 / area:.1f}원꼴입니다. "
+                     f"9월분 공용관리비 17칸 합계 가운데로 치면 {100 * 448200 / tot:.2f}%이고요.", "㎡당 환산"),
+                ])
+
+
+def _helio_repair_oct_1211():
+    """12/11 헬리오 — 장충금 10월분(12/7 09:30 조회). 부과 8,798만원(22달 같음) · 사용 666만원(9월분 11억 780만원의 0.6%) · 잔액 62억 7,549만 → 63억 5,989만원.
+    '전달 잔액 + 부과 − 사용' 63억 5,681만원보다 공개 잔액이 308만원 많다 — 5월분부터 여섯 달째 계산보다 많았고, 5~9월분 809만~940만원이던 폭이 308만원으로 줄었다.
+    22달 중 큰돈이 나간 두 달(2025-12 18억 4,816만 · 2026-09 11억 780만)의 바로 다음 달은 두 번 다 1,000만원 아래(288만 · 666만) — 22달 중 1,000만원 아래는 넷.
+    11/15 글(21달 쓴 돈의 87%가 두 달에)에 이은 10월분 정리. 이번 달 헬리오 첫 장충금 축(12/1 등기 · 12/3 상가 · 12/7 전월세 만기 · 12/9 매매 면적).
+    12/8 리센츠 10월분과 같은 페르소나라 뼈대를 다르게(큰돈 다음 달·여섯 달째 남는 돈). 큰 사용액 글이 아니지만 용처는 짐작하지 않는다"""
+    d = repairs("helio-city")
+    m = d["months"]
+    yms = sorted(m)
+    assert len(yms) == 22 and yms[0] == "202501" and yms[-1] == "202610" and all(v["complete"] for v in m.values())
+    assert d["fetched_at"][:16] == "2026-12-07T09:30" and d["household_count"] == 9510
+    lv = m["202610"]["levy"]
+    assert {v["levy"] for v in m.values()} == {lv} and man(lv) == "8,798만원"
+    u, u9, b9, b10 = m["202610"]["use"], m["202609"]["use"], m["202609"]["balance"], m["202610"]["balance"]
+    assert (man(u), man(u9), man(b9), man(b10)) == ("666만원", "11억 780만원", "62억 7,549만원", "63억 5,989만원")
+    assert f"{100 * u / u9:.1f}" == "0.6"
+    calc = b9 + lv - u
+    assert man(calc) == "63억 5,681만원" and man(b10 - calc) == "308만원"
+    gaps = {k: m[k]["balance"] - (m[p]["balance"] + m[k]["levy"] - m[k]["use"]) for p, k in zip(yms, yms[1:])}
+    run = ["202605", "202606", "202607", "202608", "202609", "202610"]
+    assert all(gaps[k] > 0 for k in run) and gaps["202604"] > 0 and gaps["202602"] == 0
+    assert (man(min(gaps[k] for k in run[:-1])), man(max(gaps[k] for k in run[:-1]))) == ("809만원", "940만원") and gaps["202610"] < min(gaps[k] for k in run[:-1])
+    big = sorted(k for k, v in m.items() if v["use"] > 10 ** 9)
+    assert big == ["202512", "202609"] and man(m["202512"]["use"]) == "18억 4,816만원"
+    after = {"202512": "202601", "202609": "202610"}
+    assert all(m[after[k]]["use"] < 10 ** 7 for k in big) and man(m["202601"]["use"]) == "288만원"
+    low = sorted(k for k, v in m.items() if v["use"] < 10 ** 7)
+    assert low == ["202503", "202601", "202607", "202610"]
+    L, U = lv * 22, sum(v["use"] for v in m.values())
+    rest = U - sum(m[k]["use"] for k in big)
+    assert (man(L), man(U), man(rest), round(100 * rest / L)) == ("19억 3,572만원", "34억 2,003만원", "4억 6,406만원", 24)
+    hh = d["household_count"]
+    assert u // hh == 701
+    four = {"ricents": "9억 1,658만원", "godeok-gracium": "634만원", "one-bailey": "0원"}
+    for s, want in four.items():
+        o = repairs(s)["months"]["202610"]
+        assert o["complete"] and (man(o["use"]) if o["use"] else "0원") == want
+    return dict(ext="daily-2026-12-11-helio-repair-oct", series="repair-oct-after-big", slot="14:19", home="helio-city",
+                persona="wb-persona-repair-ledger", category="생활", topic="repair-reserve", verification="verified",
+                sources=[REPAIR_SRC_1211],
+                title="11억원 넘게 나간 다음 달, 헬리오시티 장충금 666만원",
+                body=[
+                    f"헬리오시티 10월분 장기수선충당금이에요. 들어온 돈은 {man(lv)}으로 2025년 1월분부터 22달 같은 금액입니다. "
+                    f"나간 돈은 {man(u)}, 9월분 {man(u9)}의 {100 * u / u9:.1f}%예요.",
+                    f"남은 돈은 {man(b10)}이에요. 9월분 잔액 {man(b9)}에 들어온 돈을 더하고 나간 돈을 빼면 {man(calc)}이라, 공개 잔액이 {man(b10 - calc)} 많네요. "
+                    f"계산보다 잔액이 더 늘어난 건 5월분부터 여섯 달째인데, 5~9월분 {man(min(gaps[k] for k in run[:-1]))}~{man(max(gaps[k] for k in run[:-1]))}이던 폭이 "
+                    f"10월분엔 {man(gaps['202610'])}으로 줄었습니다.",
+                    f"22달을 이어 보면 큰돈이 나간 달은 둘이에요. 2025년 12월분 {man(m['202512']['use'])}, 올해 9월분 {man(u9)}. "
+                    f"그 바로 다음 달은 두 번 모두 1,000만원 아래였어요(올해 1월분 {man(m['202601']['use'])}, 10월분 {man(u)}). "
+                    "22달 가운데 나간 돈이 1,000만원 아래였던 달은 넷뿐인데(2025년 3월분은 0원), 그중 둘이 큰돈 나간 바로 다음 달입니다.",
+                    "숫자는 여기까지고, 통장을 정리하듯 읽어 보면요. 큰돈이 나간 다음 달에 나가는 돈이 잠깐 줄어드는 모양이 두 번 되풀이됐어요. "
+                    "두 번뿐이라 버릇이라고 부르기엔 이르고, 무엇에 쓴 돈인지는 금액만으로 알 수 없네요.",
+                    "10월에 단지 안에서 공사 안내문이 붙은 곳이 있었나요?",
+                ],
+                source_note=("국토교통부 공동주택관리비(장기수선충당금) 정보서비스(공공데이터포털 15059160, 이용허락 제한 없음), 헬리오시티 2025년 1월~2026년 10월 발생분, "
+                             "2026. 12. 7. 조회 · 월부과액·월사용액·충당금잔액은 응답 값 그대로, 만원 아래 버림 · '계산 잔액' = 전달 잔액 + 월부과액 − 월사용액 · "
+                             "사용 내역(용처)은 이 자료에 없다"),
+                unknowns=[f"10월분 잔액이 계산보다 {man(b10 - calc)} 많은 까닭은 이 자료에 항목이 나오지 않는다",
+                          f"9월분 {man(u9)}과 10월분 {man(u)}이 같은 일에 쓴 돈의 앞뒤인지는 용처 칸이 없어 알 수 없다"],
+                comments=[
+                    ("wb-persona-num-compare", "10월분까지 받아 둔 네 곳의 10월분 나간 돈을 나란히 놓으면 원베일리 0원, 그라시움 634만원, "
+                     f"헬리오시티 {man(u)}, 리센츠 9억 1,658만원입니다. 헬리오시티 {man(u)}을 {hh:,}세대로 똑같이 나누면 한 집에 {u // hh:,}원꼴이고요.", "네 곳 나란히"),
+                    ("wb-persona-timeseries", f"22달 합계는 걷은 돈 {man(L)}, 나간 돈 {man(U)}이다. 큰돈이 나간 두 달을 빼면 나머지 20달 나간 돈은 "
+                     f"{man(rest)}으로, 22달 걷은 돈의 {round(100 * rest / L)}%다.", "시계열"),
+                ])
+
+
+def _eunma_buyer_1211():
+    """12/11 은마 — 매매 신고서 매도자·매수자 구분 칸(강남 매매 스냅숏 12/2~12/11 조회, 금액 없음, 해제 신고 뺀 건수).
+    2024년 1월~2026년 10월 은마 186건(2024 60 · 2025 61 · 2026 1~10월 65) 모두 개인→개인. 같은 기간 강남구 9,671건 중 9,455건(97.8%),
+    법인이 판 거래 168건(법인→개인 156 · 법인→공공기관 11 · 법인→법인 1) · 법인이 산 거래 38건(개인→법인 37 · 법인→법인 1), 개인끼리가 아닌 거래 216건(2.2%).
+    대치동 1,208건 중 1,190건(98.5%), 대치동 법인 매도 15건(2024 8 · 2025 5 · 2026 2)은 전부 은마 밖. 2022·2023년 계약분은 강남구 3,022건 전부 두 칸이 비어 있다.
+    응답에 나온 구분 값은 개인·법인·공공기관·기타 넷. 이번 달 은마 첫 매수·매도 칸 축(12/1 상가 · 12/3 매매·전월세 건수 · 12/9 전월세 층). 매매 글이라 팬 댓글 없음"""
+    import apicache
+    from collections import Counter
+    lawd, names = "11680", ["은마"]
+    yms = [f"{y}{x:02d}" for y in range(2022, 2027) for x in range(1, 13) if f"{y}{x:02d}" <= "202610"]
+    metas = [apicache.meta("trade", lawd, ym) for ym in yms]
+    assert len(yms) == 58 and all(metas) and min(metas)[:10] == "2026-12-02" and max(metas)[:10] == "2026-12-11"
+    assert apicache.meta("trade", lawd, "202610") >= "2026-12-01"
+    gu, dc, eu, eu_y, blank, vals, dc_corp = Counter(), Counter(), Counter(), Counter(), Counter(), set(), Counter()
+    tot_y = Counter()
+    for ym in yms:
+        _, rows = apicache.load("trade", lawd, ym)
+        y = ym[:4]
+        for r in rows:
+            if r.get("cdealType", "").strip():
+                continue
+            tot_y[y] += 1
+            s, b = (r.get("slerGbn") or "").strip(), (r.get("buyerGbn") or "").strip()
+            if not s and not b:
+                blank[y] += 1
+                continue
+            assert y >= "2024"
+            vals |= {s, b}
+            gu[(s, b)] += 1
+            if r.get("umdNm") == "대치동":
+                dc[(s, b)] += 1
+                dc_corp[y] += s == "법인"
+            if r.get("aptNm", "").strip() in names:
+                eu[(s, b)] += 1
+                eu_y[y] += 1
+                assert r.get("umdNm") == "대치동"
+    assert vals == {"개인", "법인", "공공기관", "기타"}
+    assert dict(blank) == {"2022": 813, "2023": 2209} and blank["2022"] + blank["2023"] == 3022 == tot_y["2022"] + tot_y["2023"]
+    assert dict(eu) == {("개인", "개인"): 186} and [eu_y[y] for y in ("2024", "2025", "2026")] == [60, 61, 65]
+    G, GP = sum(gu.values()), gu[("개인", "개인")]
+    assert (G, GP, f"{100 * GP / G:.1f}") == (9671, 9455, "97.8")
+    corp_sell = sum(v for (s, _), v in gu.items() if s == "법인")
+    corp_buy = sum(v for (_, b), v in gu.items() if b == "법인")
+    assert (corp_sell, corp_buy, G - GP, f"{100 * (G - GP) / G:.1f}") == (168, 38, 216, "2.2")
+    assert (gu[("기타", "개인")], gu[("공공기관", "개인")]) == (7, 4) and corp_sell + corp_buy - gu[("법인", "법인")] + 7 + 4 == G - GP
+    D, DP = sum(dc.values()), dc[("개인", "개인")]
+    assert (D, DP, f"{100 * DP / D:.1f}") == (1208, 1190, "98.5")
+    assert sum(v for (s, _), v in dc.items() if s == "법인") == 15 and [dc_corp[y] for y in ("2024", "2025", "2026")] == [8, 5, 2]
+    return dict(ext="daily-2026-12-11-eunma-buyer", series="trade-party", slot="16:37", home="eunma",
+                persona="wb-persona-dry-note", category="거래", topic="trade-monthly", verification="verified",
+                sources=[SRC_1211_TRADE_GANGNAM],
+                title="은마 매매 186건, 판 사람도 산 사람도 모두 개인",
+                body=[
+                    "2024년 1월부터 올해 10월까지 은마 매매 신고는 186건입니다. 해제 신고를 뺀 건수예요. "
+                    "신고서의 매도자 구분·매수자 구분 칸은 186건 모두 '개인'이고, 법인·공공기관·기타는 한 건도 없죠.",
+                    f"같은 기간 강남구는 {G:,}건 가운데 {GP:,}건({100 * GP / G:.1f}%)이 개인끼리 거래였어요. "
+                    f"법인이 판 거래가 {corp_sell}건, 법인이 산 거래가 {corp_buy}건 있었고요. 대치동만 떼면 {D:,}건 가운데 {DP:,}건({100 * DP / D:.1f}%)입니다.",
+                    "해마다 나누면 은마는 2024년 60건, 2025년 61건, 올해 1~10월 65건이에요. "
+                    f"2022·2023년 계약분은 이 두 칸이 강남구 {blank['2022'] + blank['2023']:,}건 전부 비어 있어서 셀 수가 없습니다. 칸이 채워지기 시작한 2024년부터 셀 수 있는 숫자인 셈이죠.",
+                    f"여기까지가 신고서 칸이고, 제 짐작은 이렇습니다. 강남구 전체에서도 개인끼리가 아닌 거래는 {100 * (G - GP) / G:.1f}%라 원래 드물어서, 은마의 0건을 특별한 일로 읽기엔 조심스러워요. "
+                    f"다만 대치동에서 법인이 판 {sum(v for (s, _), v in dc.items() if s == '법인')}건이 모두 은마 밖에서 나왔다는 점은 적어 둘 만합니다. "
+                    "왜 그랬는지는 신고서에 적는 칸이 없어 이 자료로 가를 수 없고요.",
+                    "은마 매매에 법인이 한 번도 끼지 않은 까닭, 짚이는 게 있나요?",
+                ],
+                source_note=("국토교통부 아파트 매매 실거래가 상세 자료(공공데이터포털 15126469) · 강남구(11680) 계약월 2022. 1.~2026. 10. · "
+                             "밤 미리 받기 스냅숏(2026. 12. 2.~12. 11. 조회), 10월분은 신고기한 뒤 조회 · 단지 이름 '은마' 신고 · 해제 신고 뺀 건수 · "
+                             "매도자·매수자 구분(slerGbn·buyerGbn) 칸은 2024년 계약분부터 채워져 있다 · 11월 계약분은 신고기한이 남아 세지 않음 · 금액은 쓰지 않음"),
+                unknowns=["매수한 개인이 실제로 들어와 사는지는 신고서 칸으로 알 수 없다",
+                          "2022·2023년 계약분 매도자·매수자 칸이 왜 비어 있는지는 응답에 설명이 없다"],
+                comments=[
+                    ("INF-011", "응답에 나온 구분 값은 개인·법인·공공기관·기타 네 가지였습니다. "
+                     f"강남구 34달치에서 개인끼리가 아닌 {G - GP}건 가운데 법인이 끼지 않은 거래는 '기타'가 판 {gu[('기타', '개인')]}건, "
+                     f"'공공기관'이 판 {gu[('공공기관', '개인')]}건뿐이라, 나머지는 모두 법인이 한쪽에 있었어요.", "칸 정의"),
+                    ("wb-persona-timeseries", f"대치동에서 법인이 판 거래를 해마다 적으면 2024년 {dc_corp['2024']}건, 2025년 {dc_corp['2025']}건, "
+                     f"올해 1~10월 {dc_corp['2026']}건이다. 은마는 같은 세 해 동안 0건이다.", "시계열"),
+                ])
+
+
+@day("2026-12-11")
+def d1211(today):
+    # 홀수 날·금요일. 09:23 preflight 3 — data.go.kr 5번 중 3번, 스냅숏 '쓸 수 있음'(12/10 밤 미리 받기 21:48 200달 중 47 + 23:33 재시도 156달 중 41,
+    # 남은 달은 12/8 밤 스냅숏이 있어 빠진 달 0). 사람 반응 5건 전부 답함·새 반응 0, 여섯 단지 그날 글 0(서버 스레드 0), 12/10 우리 세 편 댓글 2·2·6개 그대로,
+    # 12/10 22:00 그라시움 최고가 토론 스레드 1편(어제 자), stats posts 515 · verified 484 · 댓글 1,061 · 표 근거 243.
+    # 10월분 공용관리비는 은마·헬리오·그라시움 세 곳 다시 조회했으나 접속 끊김으로 실패(캐시 변화 없음)
+    # 그라시움: 이번 달 첫 관리비 축(9월분까지). 헬리오: 이번 달 첫 장충금 축(10월분). 은마: 이번 달 첫 매도·매수 칸 축(스냅숏)
+    return dict(posts=[_gracium_disaster_1211(), _helio_repair_oct_1211(), _eunma_buyer_1211()])
+
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
