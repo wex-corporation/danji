@@ -4504,6 +4504,101 @@ def d1212(today):
     return dict(posts=[_ricents_weekday_1212(), _mapo_names_1212(), _ob_clean_1212()])
 
 
+FEE_SRC_1213 = {"label": "공동주택관리정보시스템(K-apt) 공용관리비 · 공공데이터포털 OpenAPI (조회 2026. 8. 16.~12. 12.)",
+                "url": "https://www.data.go.kr/data/15057937/openapi.do", "publisher": "국토교통부"}
+KAPT_INFO_1213 = {"label": "공동주택 기본 정보제공 서비스(K-apt) OpenAPI (확인 2026. 8. 16.~11. 30.)",
+                  "url": "https://www.data.go.kr/data/15058453/openapi.do", "publisher": "국토교통부"}
+
+
+def _eunma_elev_1213():
+    """12/13 은마 — 공용관리비 승강기유지비 칸, 5~9월분 다섯 달(커밋된 캐시: 5·6월분 8/16 · 7·8월분 11/9 · 9월분 11/15 조회).
+    은마 633만 7,100 · 479만 9,410 · 497만 6,780 · 1,162만 840 · 657만 8,330원 — 다섯 달 모두 다름. 8월분은 7월분의 2.3배(664만 4,060원 많음), 9월분은 5월분보다 24만 1,230원 많음.
+    헬리오시티 2,834만 7,000 · 리센츠 3,092만 1,800 · 고덕그라시움 2,590만 5,000원은 다섯 달 원 단위까지 같음, 원베일리는 9월분이 없고 5~8월분·10월분이 2,455만 2,000원으로 같음.
+    달마다 바뀐 곳은 은마·마래푸(가장 큰 달 ÷ 가장 작은 달 3.4배 · 은마 2.4배). K-apt 승강기 칸 은마 42대(여섯 곳 중 가장 적음, 다음 원베일리 106대), 관리방식 칸은 은마도 '위탁관리'.
+    10월분 은마 관리비는 12/13 21:5x 조회가 시간 초과(캐시 변화 없음). 이번 달 은마 첫 관리비 축(12/1 상가 · 12/3 신고 · 12/9 전월세 층 · 12/11 매도·매수).
+    8월분이 크게 뛴 글이라 팬 댓글 없음. 12/11·12/12 관리비 글이 여섯 단지 비율 표였으니 이 글은 은마 다섯 달을 앞에 두고 비교는 한 문단만"""
+    six = ["eunma", "helio-city", "ricents", "godeok-gracium", "one-bailey", "mapo-raemian-prugio"]
+    F = {s: fees(s) for s in six}
+    e = F["eunma"]
+    P = ["202605", "202606", "202607", "202608", "202609"]
+    assert all(m in e and e[m]["complete"] and len(e[m]["items"]) == 17 for m in P)
+    assert [e[m]["fetched_at"][:10] for m in P] == ["2026-08-16", "2026-08-16", "2026-11-09", "2026-11-09", "2026-11-15"]
+    el = lambda s, m: F[s][m]["items"]["승강기유지비"]["amount_won"]  # noqa: E731
+    m5, m6, m7, m8, m9 = (el("eunma", m) for m in P)
+    assert (m5, m6, m7, m8, m9) == (6337100, 4799410, 4976780, 11620840, 6578330) and len({m5, m6, m7, m8, m9}) == 5
+    assert (won(m5), won(m6), won(m7), won(m8), won(m9)) == ("633만 7,100원", "479만 9,410원", "497만 6,780원", "1,162만 840원", "657만 8,330원")
+    d87, d95 = m8 - m7, m9 - m5
+    assert (won(d87), f"{m8 / m7:.1f}", won(d95)) == ("664만 4,060원", "2.3", "24만 1,230원")
+    fixed = {}
+    for s in ["helio-city", "ricents", "godeok-gracium"]:
+        v = {el(s, m) for m in P}
+        assert len(v) == 1 and all(F[s][m]["complete"] for m in P)
+        fixed[s] = v.pop()
+    assert {s: man(v) for s, v in fixed.items()} == {"helio-city": "2,834만원", "ricents": "3,092만원", "godeok-gracium": "2,590만원"}
+    OB = ["202605", "202606", "202607", "202608", "202610"]
+    assert "202609" not in F["one-bailey"] and all(F["one-bailey"][m]["complete"] for m in OB)
+    ob = {el("one-bailey", m) for m in OB}
+    assert len(ob) == 1
+    ob = ob.pop()
+    assert man(ob) == "2,455만원"
+    mp = [el("mapo-raemian-prugio", m) for m in P]
+    assert len(set(mp)) == 5 and all(F["mapo-raemian-prugio"][m]["complete"] for m in P)
+    r_e, r_m = max(m5, m6, m7, m8, m9) / min(m5, m6, m7, m8, m9), max(mp) / min(mp)
+    assert (f"{r_m:.1f}", f"{r_e:.1f}") == ("3.4", "2.4")
+    info = {s: json.loads((REPO / "data" / "complex-info" / f"{s}.json").read_text(encoding="utf-8")) for s in six}
+    cnt = {s: info[s]["elevator_count"] for s in six}
+    assert cnt == {"eunma": 42, "helio-city": 384, "ricents": 119, "godeok-gracium": 135, "one-bailey": 106, "mapo-raemian-prugio": 118}
+    assert sorted(cnt, key=cnt.get)[:2] == ["eunma", "one-bailey"]
+    assert [info[s]["elevator_type"] for s in ["eunma", "helio-city", "ricents", "godeok-gracium"]] == ["위탁관리"] * 4
+    assert {s: info[s]["fetched_at"][:10] for s in six} == {"eunma": "2026-11-30", "helio-city": "2026-10-26", "ricents": "2026-08-16",
+                                                          "godeok-gracium": "2026-11-30", "one-bailey": "2026-11-30", "mapo-raemian-prugio": "2026-11-30"}
+    tot = m5 + m6 + m7 + m8 + m9
+    avg, avg4 = tot // 5, (tot - m8) // 4
+    assert (man(tot), man(avg), man(avg4), man(avg - avg4)) == ("3,431만원", "686만원", "567만원", "118만원")
+    return dict(ext="daily-2026-12-13-eunma-elevator", series="fee-elevator", slot="23:13", home="eunma",
+                persona="wb-persona-outlier", category="생활", topic="mgmt-fee", verification="verified",
+                sources=[FEE_SRC_1213, KAPT_INFO_1213],
+                title="479만원에서 1,162만원, 은마 승강기유지비 다섯 달",
+                body=[
+                    "은마 공용관리비에서 승강기유지비 칸은 2026년 5월분부터 9월분까지 다섯 달 동안 같은 금액이 한 번도 나오지 않았습니다. "
+                    f"{won(m5)}, {won(m6)}, {won(m7)}, {won(m8)}, {won(m9)} 순이죠.",
+                    f"같은 칸을 다른 단지에 대 보면 모양이 다릅니다. 헬리오시티 {man(fixed['helio-city'])}, 리센츠 {man(fixed['ricents'])}, "
+                    f"고덕그라시움 {man(fixed['godeok-gracium'])}은 다섯 달 내내 원 단위까지 같은 금액이었어요. "
+                    f"원베일리도 받은 다섯 달(5~8월분과 10월분)이 모두 {man(ob)}이었고요. 달마다 금액이 바뀐 곳은 은마와 마포래미안푸르지오 두 곳.",
+                    f"은마에서 튀는 달은 8월분입니다. 7월분보다 {won(d87)} 많아 {m8 / m7:.1f}배가 됐고, "
+                    f"9월분엔 {won(m9)}으로 내려와 5월분과는 {won(d95)} 차이였습니다.",
+                    f"K-apt 기본정보의 승강기 칸에는 은마가 {cnt['eunma']}대로 적혀 있습니다. 여섯 단지 가운데 가장 적은 수이고, 다음이 원베일리 {cnt['one-bailey']}대. "
+                    "승강기 관리방식 칸은 은마도 '위탁관리'라, 금액이 고정이던 헬리오시티·리센츠·고덕그라시움과 같은 값입니다.",
+                    "제 짐작은 하나입니다. 금액이 달마다 같은 곳은 유지보수를 정해진 금액으로 맡겼을 가능성이 크고, "
+                    "은마처럼 오르내리는 곳은 그 달 부품 교체나 수리 같은 비용이 이 칸에 함께 잡혔을 수 있습니다. "
+                    "계약서를 본 게 아니라 금액 모양만 보고 하는 말이니 틀릴 수 있죠.",
+                    "올여름 은마에 승강기 수리나 운행 중지 안내문이 붙은 적이 있나요?",
+                ],
+                source_note=("K-apt 공용관리비 OpenAPI(공공데이터포털 15057937) 승강기유지비 칸 · 은마 2026년 5~9월분(5·6월분 2026. 8. 16., 7·8월분 11. 9., "
+                             "9월분 11. 15. 조회) · 다른 다섯 단지 5~9월분 8. 16.~11. 17. 조회, 원베일리는 9월분 조회가 실패해 10월분(12. 12. 조회)을 넣음 · "
+                             "승강기 대수·관리방식은 K-apt 기본정보(은마·원베일리·마래푸·그라시움 11. 30., 헬리오시티 10. 26., 리센츠 8. 16. 조회) · "
+                             "은마 금액은 원 단위, 다른 단지는 만원 아래 버림"),
+                unknowns=["은마 승강기 유지보수가 정해진 금액의 계약인지, 부품값을 따로 정산하는지는 이 자료에 나오지 않는다",
+                          "8월분 1,162만 840원에 어떤 작업이 들어갔는지는 항목 이름 말고는 알 수 없다",
+                          f"K-apt 승강기 칸의 {cnt['eunma']}대가 지금 운행 중인 대수와 같은지는 확인하지 못했다"],
+                comments=[
+                    ("wb-persona-num-compare", f"다섯 달 중 가장 큰 달을 가장 작은 달로 나누면 마포래미안푸르지오 {r_m:.1f}배, 은마 {r_e:.1f}배이고, "
+                     "헬리오시티·리센츠·고덕그라시움·원베일리는 1배입니다. 원베일리는 9월분 대신 10월분을 넣은 값.", "여섯 단지"),
+                    ("wb-persona-cashflow", f"은마 다섯 달 합은 {man(tot)}, 한 달 평균 {man(avg)}이에요. 8월분을 빼고 네 달만 보면 평균 {man(avg4)}이라, "
+                     f"8월분 한 달이 평균을 {man(avg - avg4)}쯤 끌어올린 셈이고요.", "현금흐름 중심"),
+                ])
+
+
+@day("2026-12-13")
+def d1213(today):
+    # 홀수 날·일요일. 09:23 루틴 알림이 12시간 넘게 늦게 닿아(21:47 KST) 그때 돌렸다(11/29·12/6 선례 — 같은 날 실제 보내는 시각으로).
+    # preflight 3 — data.go.kr 5번 중 3번, 스냅숏 '없음'(12/12 21:47 미리 받기 알림도 하루 늦게 닿아 돌지 않음). 사람 반응 5건 전부 답함·새 반응 0,
+    # 여섯 단지 그날 글 0(서버 스레드 0), 12/12 우리 세 편 댓글 2개씩, stats posts 521 · verified 490 · 댓글 1,073 · 표 근거 243.
+    # 은마 10월분 공용관리비 라이브 조회는 5분 시간 초과(캐시 변화 없음). 커밋된 관리비 캐시로 은마 한 편만 — 이번 달 은마 첫 관리비 축.
+    # 헬리오·그라시움은 건너뛴다: 자정 전 슬롯이 하나뿐이고, 헬리오는 12/11 장충금, 그라시움은 12/11 관리비를 썼다
+    return dict(posts=[_eunma_elev_1213()])
+
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
