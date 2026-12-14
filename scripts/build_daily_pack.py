@@ -4599,6 +4599,118 @@ def d1213(today):
     return dict(posts=[_eunma_elev_1213()])
 
 
+SRC_1214_RENT_SEOCHO = {"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 12. 1.~12. 13.)",
+                        "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
+SRC_1214_RENT_OTHERS = {"label": "국토교통부 아파트 전월세 실거래가 자료 · 송파·마포 (확인 2026. 12. 2.~12. 14.)",
+                        "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
+
+
+def _ob_renewal_right_1214():
+    """12/14 원베일리 — 전월세 신고 '갱신요구권 사용' 칸(서초 전월세 스냅숏 12/1~12/13 조회, 2024-10~2026-10 계약 25달, 금액 없음).
+    원베일리 계약 구분 '갱신' 684건 중 '사용' 579건 84.6% · 서초구 전체 갱신 13,394건 중 6,298건 47.0% · 갱신 200건 넘는 서초구 단지 9곳 중 가장 높고
+    다음 반포미도 55.7% · 아크로리버파크 52.1%. 원베일리 갱신 684건 중 437건이 2025년 6~9월 계약분(60·102·149·126). 이 칸의 값은 '사용'과 빈칸뿐(빈칸이 안 쓴 것인지 안 적은 것인지 모름).
+    11/14 리센츠 갱신요구권 글(월급모아한채)과 페르소나·제목 꼴·뼈대를 다르게 — 여기는 서초구 단지들 사이 비교가 중심. 법 조항(몇 번 쓸 수 있는지)은 원문을 못 읽어 쓰지 않는다.
+    이번 달 원베일리 두 번째 전월세 글이지만 축이 다르다(12/2 계약 구분 빈칸 묶음). 팬 댓글은 숫자를 좋게 읽지 않게 넣지 않음"""
+    import apicache
+    from collections import Counter, defaultdict
+    yms = _snap_months("202410", "202610")
+    ms = [apicache.meta("rent", "11650", ym) for ym in yms]
+    assert all(ms) and min(ms)[:10] == "2026-12-01" and max(ms)[:10] == "2026-12-13" and apicache.meta("rent", "11650", "202610") >= "2026-12-01"
+    cx = defaultdict(lambda: [0, 0])
+    ob_m, vals = Counter(), Counter()
+    gu = [0, 0]
+    for ym in yms:
+        _, rows = apicache.load("rent", "11650", ym)
+        for r in rows:
+            if r["apt"] == "래미안원베일리":
+                vals[r["use_rr_right"]] += 1
+            if r["contract_type"] != "갱신":
+                continue
+            used = r["use_rr_right"] == "사용"
+            gu[0] += 1
+            gu[1] += used
+            k = (r["dong"], r["apt"])
+            cx[k][0] += 1
+            cx[k][1] += used
+            if r["apt"] == "래미안원베일리":
+                assert r["dong"] == "반포동"
+                ob_m[ym] += 1
+    assert set(vals) == {"", "사용"}
+    ob = cx[("반포동", "래미안원베일리")]
+    assert ob == [684, 579] and f"{100 * ob[1] / ob[0]:.1f}" == "84.6"
+    assert gu == [13394, 6298] and f"{100 * gu[1] / gu[0]:.1f}" == "47.0"
+    big = sorted(((v[1] / v[0], k[1]) for k, v in cx.items() if v[0] >= 200), reverse=True)
+    assert len(big) == 9 and big[0][1] == "래미안원베일리"
+    assert [(n, f"{100 * s:.1f}") for s, n in big[1:3]] == [("반포미도", "55.7"), ("아크로리버파크", "52.1")]
+    lo, hi = f"{100 * big[-2][0]:.1f}", f"{100 * big[3][0]:.1f}"
+    assert (lo, hi) == ("36.1", "51.7") and big[-1][0] == 0 and cx[("우면동", "서초네이처힐5단지")] == [227, 0]
+    wave = [ob_m[ym] for ym in ("202506", "202507", "202508", "202509")]
+    assert wave == [60, 102, 149, 126] and sum(wave) == 437
+    r26 = sum(ob_m[ym] for ym in yms if ym.startswith("2026"))
+    mx26 = max(ob_m[ym] for ym in yms if ym.startswith("2026"))
+    info = json.loads((REPO / "data" / "complex-info" / "one-bailey.json").read_text(encoding="utf-8"))
+    assert info["use_approval_date"] == "20230830"
+    # 같은 25달 송파 리센츠 · 마포 마래푸(숫자비교표 댓글)
+    other = {}
+    for lawd, names in (("11710", {"리센츠"}), ("11440", {f"마포래미안푸르지오{i}단지" for i in range(1, 5)})):
+        om = [apicache.meta("rent", lawd, ym) for ym in yms]
+        assert all(om) and min(om)[:10] >= "2026-12-02" and max(om)[:10] <= "2026-12-14"
+        a, g = [0, 0], [0, 0]
+        for ym in yms:
+            _, rows = apicache.load("rent", lawd, ym)
+            for r in rows:
+                if r["contract_type"] != "갱신":
+                    continue
+                g[0] += 1
+                g[1] += r["use_rr_right"] == "사용"
+                if r["apt"] in names:
+                    a[0] += 1
+                    a[1] += r["use_rr_right"] == "사용"
+        other[lawd] = (a, g)
+    assert other["11710"] == ([1128, 674], [19198, 8810]) and other["11440"] == ([607, 342], [10716, 5073])
+    pct = lambda x: f"{100 * x[1] / x[0]:.1f}"  # noqa: E731
+    assert [pct(other["11710"][0]), pct(other["11440"][0]), pct(other["11710"][1]), pct(other["11440"][1])] == ["59.8", "56.3", "45.9", "47.3"]
+    return dict(ext="daily-2026-12-14-onebailey-renewal-right", series="rent-renewal-right", slot="11:47", home="one-bailey",
+                persona="INF-011", category="전월세", topic="rent-monthly", verification="verified",
+                sources=[SRC_1214_RENT_SEOCHO, SRC_1214_RENT_OTHERS, KAPT_INFO_1130],
+                title="84.6% 대 47.0%, 원베일리 갱신요구권 칸",
+                body=[
+                    f"원베일리 전월세 신고 가운데 계약 구분이 '갱신'인 계약은 {ob[0]:,}건. 그중 {ob[1]:,}건의 '갱신요구권 사용' 칸에 '사용'이 적혀 있습니다. "
+                    f"비율로 {pct(ob)}%, 기간은 2024년 10월부터 2026년 10월까지 계약분 25달입니다.",
+                    f"같은 25달 서초구 전체 갱신 신고는 {gu[0]:,}건, 그중 '사용'은 {gu[1]:,}건으로 {pct(gu)}%. "
+                    f"갱신 신고가 200건을 넘는 서초구 단지는 9곳이고, 원베일리 다음이 반포미도 55.7%, 아크로리버파크 52.1%입니다. 나머지 여섯 곳 가운데 다섯 곳은 {lo}~{hi}% 사이였고, 한 곳은 갱신 227건 모두 이 칸이 비어 있었습니다.",
+                    f"갱신이 몰린 시기도 눈에 띕니다. {ob[0]:,}건 가운데 {sum(wave)}건이 2025년 6~9월 넉 달 계약분이에요(달마다 {wave[0]}·{wave[1]}·{wave[2]}·{wave[3]}건). "
+                    "K-apt 기본정보에 적힌 원베일리 사용승인일은 2023년 8월 30일입니다.",
+                    "한 가지 단서. 이 칸에 적히는 값은 '사용'과 빈칸 둘뿐이라, 빈칸이 권리를 쓰지 않은 계약인지 그냥 적지 않은 계약인지는 신고서로 가려지지 않습니다. "
+                    f"그래서 {pct(ob)}%는 '사용'이 적힌 몫까지만 말하는 숫자입니다.",
+                    "표는 여기까지. 제 해석은 한 가지입니다. 입주 뒤 처음 돌아온 갱신이 넉 달에 몰린 단지라는 점이, 다른 여덟 곳과 갈리는 사정일 수 있다는 것. "
+                    "신고서에는 몇 번째 갱신인지 적는 칸이 없어서 이 짐작을 숫자로 확인하지는 못했습니다.",
+                    "원베일리에서 2년 만에 갱신하실 때 갱신요구권을 쓰셨나요?",
+                ],
+                source_note=("국토교통부 아파트 전월세 실거래가, 서초구(11650) 2024년 10월~2026년 10월 계약분 · 계약일 기준, 2026. 12. 1.~12. 13. 조회 · "
+                             "'갱신' = 계약 구분 칸이 '갱신'인 신고(계약 구분이 빈 신고는 넣지 않음) · '사용' = 갱신요구권 사용 칸이 '사용'인 신고(25달 동안 이 칸의 값은 '사용'과 빈칸뿐) · "
+                             "단지 비교는 그 기간 갱신 신고 200건 넘는 서초구 단지 9곳 · 보증금·월세 금액은 쓰지 않음 · 사용승인일은 K-apt 기본정보 2026. 11. 30. 조회"),
+                unknowns=[f"'사용'이 비어 있는 갱신 {ob[0] - ob[1]}건이 권리를 안 쓴 계약인지는 신고서 칸만으로 가려지지 않는다",
+                          "몇 번째 갱신인지, 같은 세입자가 다시 계약했는지는 신고서에 남지 않는다"],
+                comments=[
+                    ("wb-persona-num-compare", f"같은 25달 송파 리센츠는 갱신 {other['11710'][0][0]:,}건 중 {other['11710'][0][1]}건({pct(other['11710'][0])}%), "
+                     f"마포래미안푸르지오는 {other['11440'][0][0]}건 중 {other['11440'][0][1]}건({pct(other['11440'][0])}%)입니다. "
+                     f"구 전체로는 송파 {pct(other['11710'][1])}%, 마포 {pct(other['11440'][1])}%.", "세 구"),
+                    ("wb-persona-timeseries", f"2026년 1~10월 계약분만 떼면 원베일리 갱신은 {r26}건이고, 한 달에 많아야 {mx26}건이었어요. "
+                     f"2025년 6~9월 넉 달에 {sum(wave)}건이 몰렸던 것과는 다른 모양입니다.", "올해만"),
+                ])
+
+
+@day("2026-12-14")
+def d1214(today):
+    # 짝수 날·월요일. 09:24 preflight 3 — data.go.kr 5번 중 1번, 스냅숏 '쓸 수 있음'(12/13 밤 미리 받기 21:49 147달 중 22 + 23:37 재시도 125달 중 14,
+    # 둘 다 40분 한도 — 앞날 스냅숏이 남아 이 글의 창은 빠진 달 0). 사람 반응 5건 전부 답함·새 반응 0, 여섯 단지 그날 글 0(서버 스레드 0),
+    # 12/13 은마 글 댓글 2, stats posts 522 · verified 491 · 댓글 1,075 · 표 근거 243. 마래푸·리센츠 10월분 공용관리비 라이브 조회는 접속 끊김(캐시 변화 없음).
+    # 원베일리: 이번 달 첫 갱신요구권 축(스냅숏). 리센츠·마래푸는 건너뛴다 — 같은 지표로는 구 평균과 비슷하고(59.8·56.3%), 이번 달 다른 축은 다 썼다.
+    # 마래푸 전월세에만 나오는 전용 36.98·41.98㎡(25달 51건, 매매 58달 0건)는 12/12 면적 글과 축이 겹쳐 1월 첫 짝수 날 소재로 넘긴다
+    return dict(posts=[_ob_renewal_right_1214()])
+
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
