@@ -4711,6 +4711,99 @@ def d1214(today):
     return dict(posts=[_ob_renewal_right_1214()])
 
 
+def _helio_down_1215():
+    """12/15 헬리오 — 공용관리비 17칸 가운데 5~9월분 넉 달 내리 줄어든 칸(커밋된 캐시: 5·6월분 8/16 · 7월분 11/9 · 8·9월분 11/17 조회).
+    수선비 1억 3,410만 → 1억 540만원(-21.4%), 청소비 2억 5,862만 → 2억 4,578만원(-5.0%) — 6·7·8·9월분 모두 전달보다 적음.
+    같은 다섯 달이 다 있는 다섯 단지 17칸(85칸) 중 넉 달 내리 준 칸은 이 둘과 그라시움 인건비(-2.8%) 셋, 넉 달 내리 오른 칸은 마래푸 수선비 하나.
+    원베일리는 9월분 조회가 실패해 비교에서 뺐다. 11/17 헬리오 경비비 글(8월분 한 번 계단)과 뼈대를 다르게 — 통념 하나를 세우고 '매달' 줄어든 칸만 본다.
+    장충금 사용액(수선통장 댓글)은 12/11 글에 9월분이 이미 나왔으니 다섯 달을 나란히 두는 데만 쓴다. 관리비 감소를 칭찬처럼 읽히지 않게 팬 댓글은 달지 않는다"""
+    five = ["helio-city", "eunma", "ricents", "godeok-gracium", "mapo-raemian-prugio"]
+    F = {s: fees(s) for s in five}
+    P = ["202605", "202606", "202607", "202608", "202609"]
+    for s in five:
+        assert all(F[s][m]["complete"] and len(F[s][m]["items"]) == 17 for m in P), s
+    h = F["helio-city"]
+    assert [h[m]["fetched_at"][:10] for m in P] == ["2026-08-16", "2026-08-16", "2026-11-09", "2026-11-17", "2026-11-17"]
+    it = lambda s, k: [F[s][m]["items"][k]["amount_won"] for m in P]   # noqa: E731
+    S, C = it("helio-city", "수선비"), it("helio-city", "청소비")
+    assert S == [134101666, 112108449, 110360040, 106026219, 105404171]
+    assert C == [258628559, 256399207, 254274631, 246855496, 245787034]
+    down = lambda v: all(b < a for a, b in zip(v, v[1:]))   # noqa: E731
+    up = lambda v: all(b > a for a, b in zip(v, v[1:]))   # noqa: E731
+    D = sorted((s, k) for s in five for k in F[s][P[0]]["items"] if down(it(s, k)))
+    U = sorted((s, k) for s in five for k in F[s][P[0]]["items"] if up(it(s, k)))
+    assert D == [("godeok-gracium", "인건비"), ("helio-city", "수선비"), ("helio-city", "청소비")]
+    assert U == [("mapo-raemian-prugio", "수선비")]
+    assert sum(len(F[s][P[0]]["items"]) for s in five) == 85
+    pct = lambda v: f"{(v[0] - v[-1]) / v[0] * 100:.1f}"   # noqa: E731
+    G = it("godeok-gracium", "인건비")
+    assert (pct(S), pct(C), pct(G)) == ("21.4", "5.0", "2.8")
+    assert [man(x) for x in S] == ["1억 3,410만원", "1억 1,210만원", "1억 1,036만원", "1억 602만원", "1억 540만원"]
+    assert (man(C[0]), man(C[-1]), man(C[0] - C[-1]), man(S[0] - S[-1])) == ("2억 5,862만원", "2억 4,578만원", "1,284만원", "2,869만원")
+    T = [h[m]["common_fee_total_won"] for m in P]
+    assert [b < a for a, b in zip(T, T[1:])] == [True, True, True, False]
+    assert (man(T[0]), man(T[-1]), man(T[0] - T[-1]), man(T[-1] - T[-2])) == ("10억 5,608만원", "9억 7,560만원", "8,047만원", "113만원")
+    share = round((S[0] - S[-1] + C[0] - C[-1]) / (T[0] - T[-1]) * 100)
+    assert share == 52
+    ob = fees("one-bailey")
+    assert "202609" not in ob
+    o = {s: it(s, "수선비") for s in ("ricents", "godeok-gracium", "eunma", "mapo-raemian-prugio")}
+    assert {s: (man(v[0]), man(v[-1])) for s, v in o.items()} == {
+        "ricents": ("1억 1,564만원", "1억 1,392만원"), "godeok-gracium": ("3,527만원", "3,196만원"),
+        "eunma": ("4,744만원", "9,696만원"), "mapo-raemian-prugio": ("1,123만원", "2,995만원")}
+    # '청소비는 다른 네 단지에서 달마다 크게 움직이지 않는 칸' — 다섯 달 가장 큰 달이 가장 작은 달보다 많아야 2.2%(헬리오 5.2%)
+    cs = {s: it(s, "청소비") for s in ("eunma", "ricents", "godeok-gracium", "mapo-raemian-prugio")}
+    assert max(round((max(v) / min(v) - 1) * 100, 1) for v in cs.values()) == 2.2 and round((max(C) / min(C) - 1) * 100, 1) == 5.2
+    R = json.loads((REPO / "data" / "repair-reserve" / "helio-city.json").read_text(encoding="utf-8"))["months"]
+    RU = [R[m]["use"] for m in P]
+    assert all(R[m]["complete"] for m in P) and RU == [23919790, 13510930, 6440090, 17713100, 1107804198]
+    assert [man(x) for x in RU] == ["2,391만원", "1,351만원", "644만원", "1,771만원", "11억 780만원"]
+    return dict(ext="daily-2026-12-15-helio-fee-down", series="fee-monotone", slot="11:47", home="helio-city",
+                persona="wb-persona-myth-check", category="생활", topic="mgmt-fee", verification="verified",
+                sources=[FEE_SRC_1213, REPAIR_SRC_1111],
+                title="헬리오시티 수선비·청소비, 넉 달 내리 줄었다",
+                body=[
+                    "관리비는 한번 오르면 내려오는 법이 없다는 말을 자주 듣죠. 헬리오시티 공용관리비에는 2026년 5월분부터 9월분까지 "
+                    "한 달도 빠짐없이 전달보다 줄어든 칸이 둘 있었습니다.",
+                    f"하나는 수선비입니다. 5월분 {man(S[0])}, 6월분 {man(S[1])}, 7월분 {man(S[2])}, 8월분 {man(S[3])}, 9월분 {man(S[4])}. "
+                    f"넉 달 사이 {man(S[0] - S[-1])}, {pct(S)}%가 줄었죠.",
+                    f"다른 하나는 청소비인데 폭은 작습니다. {man(C[0])}에서 {man(C[-1])}으로 {man(C[0] - C[-1])}, {pct(C)}%가 줄었습니다. "
+                    "그래도 네 번 모두 전달보다 적었죠.",
+                    "같은 다섯 달이 다 있는 다섯 단지(헬리오시티·은마·리센츠·고덕그라시움·마포래미안푸르지오)의 17칸, 모두 85칸을 같은 잣대로 봤습니다. "
+                    f"넉 달 내리 줄어든 칸은 헬리오시티의 이 두 칸과 고덕그라시움 인건비({pct(G)}%)까지 셋뿐이었죠. "
+                    "거꾸로 넉 달 내리 오른 칸은 마포래미안푸르지오 수선비 하나였고요. 원베일리는 9월분을 받지 못해 이 셈에 넣지 않았습니다.",
+                    f"헬리오시티 공용관리비 합계는 5월분 {man(T[0])}에서 9월분 {man(T[-1])}으로 {man(T[0] - T[-1])} 줄었습니다. "
+                    f"그 가운데 {share}%가 수선비와 청소비 몫이죠. 다만 합계는 9월분에 8월분보다 {man(T[-1] - T[-2])} 늘어 매달 줄지는 않았습니다.",
+                    "제 생각은 이렇습니다. 수선비는 공용부분을 고치고 보수한 비용이 들어가는 칸이라, 줄었다는 건 관리비로 처리한 수리가 그만큼 적었다는 쪽에 가깝습니다. "
+                    "청소비는 다른 네 단지에서 달마다 크게 움직이지 않는 칸인데, 넉 달 내리 내려간 곳은 다섯 단지 가운데 여기뿐이었고요. 왜 그런지는 관리비 자료에 나오지 않죠.",
+                    "'관리비는 안 내린다'는 말이 적어도 이 두 칸에는 맞지 않았던 셈입니다.",
+                    "올여름 이후 헬리오시티 단지 안 보수 공사 안내문이 전보다 뜸해졌나요?",
+                ],
+                source_note=("K-apt 공용관리비 OpenAPI(공공데이터포털 15057937) 수선비·청소비·합계 칸 · 헬리오시티 2026년 5~9월분(5·6월분 2026. 8. 16., 7월분 11. 9., "
+                             "8·9월분 11. 17. 조회) · 다른 네 단지 같은 다섯 달 8. 16.~11. 15. 조회, 원베일리는 9월분 조회가 실패해 비교에서 뺌 · "
+                             "'넉 달 내리' = 6·7·8·9월분이 모두 전달보다 적음 · 금액은 만원 아래 버림 · "
+                             "장기수선충당금 사용액은 공공데이터포털 15059160(2026. 11. 11. 조회분)"),
+                unknowns=["수선비 칸에 달마다 어떤 보수 공사가 잡혔는지는 금액 말고는 이 자료에 나오지 않는다",
+                          "청소비가 달마다 조금씩 줄어든 것이 미화 인원 때문인지 계약 조건 때문인지는 확인하지 못했다"],
+                comments=[
+                    ("wb-persona-num-compare", f"같은 다섯 달 수선비를 5월분과 9월분으로 놓으면 리센츠 {man(o['ricents'][0])} → {man(o['ricents'][-1])}, "
+                     f"고덕그라시움 {man(o['godeok-gracium'][0])} → {man(o['godeok-gracium'][-1])}, 은마 {man(o['eunma'][0])} → {man(o['eunma'][-1])}, "
+                     f"마포래미안푸르지오 {man(o['mapo-raemian-prugio'][0])} → {man(o['mapo-raemian-prugio'][-1])}입니다.", "다섯 단지"),
+                    ("wb-persona-repair-ledger", f"같은 다섯 달 헬리오시티 장기수선충당금 사용액은 {man(RU[0])}, {man(RU[1])}, {man(RU[2])}, {man(RU[3])}이었다가 "
+                     f"9월분에 {man(RU[4])}이었어요. 관리비 수선비와는 따로 쌓고 따로 쓰는 돈이라, 두 칸이 어떻게 이어지는지는 이 숫자로 말하기 어렵고요.", "적립금 추적"),
+                ])
+
+
+@day("2026-12-15")
+def d1215(today):
+    # 홀수 날·화요일. 09:23 preflight 3 — data.go.kr 5번 중 2번, 스냅숏 판정 '없음'(12/14 밤 미리 받기 21:47 188개 중 17 + 23:33 재시도 171개 중 19, 둘 다 40분 한도).
+    # 다만 강남·송파·강동 매매 2022-01~2026-11·전월세 2024-10~2026-11 스냅숏은 빠진 달 0(10월분 12/10~12/14 조회). 사람 반응 5건 전부 답함·새 반응 0,
+    # 여섯 단지 그날 글 0, 12/14 원베일리 글 댓글 2, stats posts 523 · verified 492 · 댓글 1,077 · 표 근거 243. 은마 10월분 장충금은 12/15에도 미공개(캐시 되돌림).
+    # 헬리오: 이번 달 첫 공용관리비 축(커밋된 캐시). 은마·그라시움은 건너뛴다 — 이번 달 매매·전월세·상가·관리비(그라시움은 전월세·상가·관리비) 축을 이미 썼고,
+    # 스냅숏으로 본 후보(직거래 몫: 그라시움 1.3%로 강동구 큰 단지 14곳 중 5번째 · 전월세 24개월 계약 몫: 은마 92.4%·그라시움 86.3%)는 약하거나 이번 달 같은 축이다
+    return dict(posts=[_helio_down_1215()])
+
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
