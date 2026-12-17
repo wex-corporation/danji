@@ -4875,6 +4875,102 @@ def d1216(today):
     return dict(posts=[_mapo_hnet_1216()])
 
 
+SRC_1217_TRADE_GANGDONG = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 12. 2.~12. 17.)",
+                           "url": "https://www.data.go.kr/data/15126469/openapi.do", "publisher": "국토교통부"}
+
+
+def _gracium_sunday_1217():
+    """12/17 그라시움 — 매매 신고 계약일의 요일, 해마다(강동 매매 스냅숏 12/2~12/17 조회, 해제 신고 뺀 건수, 금액 없음).
+    2022년 1월~2026년 10월 고덕그라시움 855건 중 일요일 82건(9.6%) · 강동구 13,734건 중 601건(4.4%). 100건 넘게 신고된 강동구 단지 32곳 중
+    가장 높고 고덕숲아이파크 9.4 · 고덕아르테온 9.3이 바로 뒤. 해마다 17.5(40건 중 7) → 13.1 → 10.9 → 6.9 → 2.3%(올해 1~10월 88건 중 2),
+    강동구는 4.9 · 5.3 · 4.9 · 4.6 · 2.5%. 고덕동에서 그라시움을 빼면 7.4 · 4.9 · 5.6 · 4.8 · 1.6%. 토요일 몫 31.6 대 강동구 27.8%.
+    12/12 리센츠 요일 글(띵동일정표, 다섯 구·잠실동 동별)과 뼈대를 달리해 해마다의 기록을 앞에 둔다(지난장기록). 이번 달 그라시움 첫 매매 축
+    (12/1 전월세 · 12/7 상가 · 12/11 관리비). 11월 계약분은 신고기한(계약 뒤 30일)이 남아 세지 않는다. 까닭(중개사무소 영업일 등)은 짐작하지 않는다"""
+    import apicache
+    from collections import Counter
+    from datetime import date
+    lawd, name = "11740", "고덕그라시움"
+    yms = _snap_months("202201", "202610")
+    metas = [apicache.meta("trade", lawd, ym) for ym in yms]
+    assert len(yms) == 58 and all(metas) and min(metas)[:10] == "2026-12-02" and max(metas)[:10] == "2026-12-17"
+    assert apicache.meta("trade", lawd, "202610") >= "2026-12-01"                    # 10월분은 신고기한(11/30) 뒤 조회
+    wd = lambda r: date(int(r["dealYear"]), int(r["dealMonth"]), int(r["dealDay"])).weekday()  # noqa: E731
+    G, U, gy, uy, dy, apt = Counter(), Counter(), {}, {}, {}, {}
+    for ym in yms:
+        _, rows = apicache.load("trade", lawd, ym)
+        for r in rows:
+            if r.get("cdealType", "").strip():
+                continue
+            w, y, n = wd(r), r["dealYear"], r["aptNm"].strip()
+            U[w] += 1
+            uy.setdefault(y, Counter())[w] += 1
+            apt.setdefault(n, Counter())[w] += 1
+            if n == name:
+                assert r["umdNm"] == "고덕동"
+                G[w] += 1
+                gy.setdefault(y, Counter())[w] += 1
+            elif r["umdNm"] == "고덕동":
+                dy.setdefault(y, Counter())[w] += 1
+    pct = lambda c, i=6: f"{100 * c[i] / sum(c.values()):.1f}"  # noqa: E731
+    YS = ("2022", "2023", "2024", "2025", "2026")
+    assert (sum(G.values()), [G[i] for i in range(7)], pct(G)) == (855, [88, 90, 112, 101, 112, 270, 82], "9.6")
+    assert (sum(U.values()), U[6], pct(U)) == (13734, 601, "4.4")
+    assert (pct(G, 5), pct(U, 5)) == ("31.6", "27.8") and max(G, key=G.get) == 5
+    big = {n: c for n, c in apt.items() if sum(c.values()) >= 100}
+    top = sorted(big, key=lambda n: -big[n][6] / sum(big[n].values()))
+    assert len(big) == 32 and top[:3] == [name, "고덕숲아이파크", "고덕아르테온"]
+    assert (pct(big["고덕숲아이파크"]), pct(big["고덕아르테온"])) == ("9.4", "9.3")
+    g_y = [(sum(gy[y].values()), gy[y][6], pct(gy[y])) for y in YS]
+    assert g_y == [(40, 7, "17.5"), (222, 29, "13.1"), (229, 25, "10.9"), (276, 19, "6.9"), (88, 2, "2.3")]
+    assert all(float(g_y[i][2]) > float(g_y[i + 1][2]) for i in range(4))           # 다섯 해 내리 내려왔다
+    u_y = [pct(uy[y]) for y in YS]
+    assert u_y == ["4.9", "5.3", "4.9", "4.6", "2.5"]
+    d_y = [pct(dy[y]) for y in YS]
+    assert d_y == ["7.4", "4.9", "5.6", "4.8", "1.6"]
+    gi = info("godeok-gracium")
+    wf = [x.strip() for x in gi["welfare_facility"].split(",")]
+    assert len(wf) == 8 and wf[0] == "관리사무소" and wf[-1] == "자전거보관소"
+    return dict(ext="daily-2026-12-17-gracium-sunday", series="trade-weekday-years", slot="11:47", home="godeok-gracium",
+                persona="wb-persona-past-cycle", category="거래", topic="trade-monthly", verification="verified",
+                sources=[SRC_1217_TRADE_GANGDONG, KAPT_INFO_1213],
+                title="그라시움 일요일 계약, 17.5%에서 2.3%로",
+                body=[
+                    f"고덕그라시움 매매 신고를 계약한 요일로 다시 세어 봤습니다. 2022년 1월부터 올해 10월까지 해제 신고를 뺀 {sum(G.values())}건 가운데 "
+                    f"일요일 계약은 {G[6]}건, {pct(G)}%였고요.",
+                    f"같은 기간 강동구 전체는 {sum(U.values()):,}건 중 {U[6]}건({pct(U)}%)이었죠. 100건 넘게 신고된 강동구 단지 {len(big)}곳 가운데 "
+                    f"그라시움이 가장 높았지만, 고덕숲아이파크 {pct(big['고덕숲아이파크'])}%와 고덕아르테온 {pct(big['고덕아르테온'])}%가 바로 뒤라 간격은 좁습니다.",
+                    f"해마다 따로 떼면 모양이 다릅니다. 일요일 몫은 2022년 {g_y[0][2]}%({g_y[0][0]}건 중 {g_y[0][1]}건), 2023년 {g_y[1][2]}%, "
+                    f"2024년 {g_y[2][2]}%, 2025년 {g_y[3][2]}%로 해마다 내려갔었고, 올해 1~10월은 {g_y[4][0]}건 중 {g_y[4][1]}건({g_y[4][2]}%)입니다. "
+                    f"강동구 전체는 같은 다섯 해 동안 {'·'.join(u_y)}%였으니, 올해 전까지는 거의 제자리였었죠.",
+                    f"여기서부터는 제 읽기인데요, 그라시움의 일요일 몫은 해마다 구 평균 쪽으로 내려와 올해 {g_y[4][2]}% 대 {u_y[4]}%로 거의 붙었습니다. "
+                    f"다섯 해를 합친 {pct(G)}%는 앞선 몇 해가 끌어올린 숫자로 보는 편이 맞겠고요. "
+                    f"틀릴 수 있는 대목도 하나 있습니다. 2022년은 {g_y[0][0]}건뿐이라 한두 건에도 몫이 크게 흔들리거든요.",
+                    "그라시움 매매 계약, 요즘은 평일에 쓰는 일이 더 흔한가요?",
+                ],
+                source_note=("국토교통부 아파트 매매 실거래가 상세 자료(공공데이터포털 15126469) · 강동구(11740) 계약월 2022. 1.~2026. 10. · "
+                             "밤 미리 받기 스냅숏(2026. 12. 2.~12. 17. 조회), 10월분은 신고기한 뒤 조회 · 단지 이름 '고덕그라시움' 신고 · 해제 신고 뺀 건수 · "
+                             "요일은 계약 연·월·일 칸으로 계산 · 단지 비교는 같은 기간 100건 넘게 신고된 강동구 단지 32곳 · "
+                             "11월 계약분은 신고기한이 남아 세지 않음 · 금액은 쓰지 않음"),
+                unknowns=["일요일 계약서가 단지 안 상가에서 쓰였는지 바깥 중개사무소에서 쓰였는지는 신고서에 나오지 않는다",
+                          "일요일 몫이 해마다 줄어든 까닭은 이 자료의 칸만으로는 설명되지 않는다"],
+                comments=[
+                    ("wb-persona-num-compare", f"고덕동에서 그라시움을 빼고 같은 방식으로 세면 일요일 몫은 2022년부터 {'·'.join(d_y[:4])}%, "
+                     f"올해 1~10월 {d_y[4]}%입니다. 토요일 몫은 그라시움 {pct(G, 5)}%, 강동구 전체 {pct(U, 5)}%였고요.", "고덕동 비교"),
+                    ("wb-persona-fan-gracium", f"K-apt 부대복리시설 칸에 {wf[0]}부터 {wf[-1]}까지 {len(wf)}가지가 적혀 있어요! "
+                     "평일이든 일요일이든 응원봉은 매일 흔들고 갑니다.", "단지 응원"),
+                ])
+
+
+@day("2026-12-17")
+def d1217(today):
+    # 홀수 날·목요일. 09:23 preflight 3 — data.go.kr 5번 중 3번, 스냅숏 '쓸 수 있음'(12/16 밤 미리 받기 21:47 200개 중 45 + 23:33 재시도 156개 중 39로 둘 다 40분 한도,
+    # 강동 매매 2022-01~2026-11 빠진 달 0). 사람 반응 5건 전부 답함·새 반응 0, 여섯 단지 그날 글 0, 12/16 마래푸 글 댓글 2(헬리오·리센츠에 12/16 늦게 서버 스레드 1편씩),
+    # stats posts 528 · verified 497 · 댓글 1,081 · 표 근거 243. 그라시움: 이번 달 첫 매매 축(요일 해마다). 11월 계약분 10건(해제 1, 12/16 조회)은 신고기한(12/30 무렵)이 남아 쓰지 않았다.
+    # 은마는 건너뛴다 — 10월분 장충금 아직 미공개(12/17 조회, 캐시 되돌림), 이번 달 매매 둘·전월세 둘·상가·관리비를 썼다.
+    # 헬리오는 건너뛴다 — 이번 달 등기·상가·전월세 만기·매매 면적·장충금·관리비를 썼다. 15:41 장부 회차는 그라시움이 아닌 단지로
+    return dict(posts=[_gracium_sunday_1217()])
+
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
