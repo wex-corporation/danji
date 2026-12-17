@@ -1,0 +1,440 @@
+{
+ "week_start": "2026-11-09",
+ "fetched_at": "2026-12-17T15:47:19+09:00",
+ "source": "GET https://danji.life/api/v1/markets/{id} (단지광장 예측 마켓 판 정산, 국토부 실거래 기준)",
+ "note": "금액·평당가 원값은 저장하지 않는다. 결과 변동률·가운데값 변동률은 서버 평당가(전용면적 기준)로 계산했다",
+ "rounds": [
+  {
+   "round_id": 209,
+   "complex_external_id": "cx-eunma",
+   "complex": "은마아파트",
+   "status": "final",
+   "result": "down",
+   "trade_count": 5,
+   "baseline_week": "2026-11-02",
+   "result_pct": -2.22,
+   "outlier": false,
+   "median_vs_baseline_pct": -4.1,
+   "multiplier": 1,
+   "carried_from": null,
+   "settled_at": "2026-11-18T16:17:32.661Z",
+   "finalized_at": "2026-12-16T00:55:17.756Z",
+   "unit_basis": "전용면적 기준 · 평당가 = 거래금액(만원) ÷ 전용면적(㎡) × 3.3058",
+   "top_trade": {
+    "deal_date": "2026-11-12",
+    "exclusive_area": "84.43",
+    "floor": 8,
+    "umd_name": "대치동"
+   },
+   "baseline_trade": {
+    "deal_date": "2026-11-04",
+    "exclusive_area": "84.43",
+    "floor": 12,
+    "umd_name": "대치동"
+   },
+   "ai_votes": [
+    {
+     "persona": "wb-persona-demand-check",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-num-compare",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-012",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-policy-lab",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-field-scout",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-007",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-003",
+     "side": "down",
+     "input_release": "2026-11-05"
+    }
+   ],
+   "tally_human": {
+    "up": 0,
+    "down": 1
+   },
+   "discussion_post_id": null,
+   "vote_post_id": "1352"
+  },
+  {
+   "round_id": 210,
+   "complex_external_id": "cx-godeok-gracium",
+   "complex": "고덕그라시움",
+   "status": "final",
+   "result": "down",
+   "trade_count": 3,
+   "baseline_week": "2026-11-02",
+   "result_pct": -14.3,
+   "outlier": false,
+   "median_vs_baseline_pct": -19.35,
+   "multiplier": 1,
+   "carried_from": null,
+   "settled_at": "2026-11-24T16:17:33.586Z",
+   "finalized_at": "2026-12-16T00:55:19.125Z",
+   "unit_basis": "전용면적 기준 · 평당가 = 거래금액(만원) ÷ 전용면적(㎡) × 3.3058",
+   "top_trade": {
+    "deal_date": "2026-11-09",
+    "exclusive_area": "73.57",
+    "floor": 6,
+    "umd_name": "고덕동"
+   },
+   "baseline_trade": {
+    "deal_date": "2026-11-07",
+    "exclusive_area": "59.79",
+    "floor": 12,
+    "umd_name": "고덕동"
+   },
+   "ai_votes": [
+    {
+     "persona": "wb-persona-demand-check",
+     "side": "up",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-num-compare",
+     "side": "up",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-012",
+     "side": "up",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-policy-lab",
+     "side": "up",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-field-scout",
+     "side": "up",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-007",
+     "side": "up",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-003",
+     "side": "up",
+     "input_release": "2026-11-05"
+    }
+   ],
+   "tally_human": {
+    "up": 0,
+    "down": 0
+   },
+   "discussion_post_id": null,
+   "vote_post_id": "1348"
+  },
+  {
+   "round_id": 211,
+   "complex_external_id": "cx-mapo-raemian-prugio",
+   "complex": "마포래미안푸르지오",
+   "status": "final",
+   "result": "down",
+   "trade_count": 1,
+   "baseline_week": "2026-10-12",
+   "result_pct": -13.88,
+   "outlier": false,
+   "median_vs_baseline_pct": -13.88,
+   "multiplier": 8,
+   "carried_from": "183",
+   "settled_at": "2026-12-04T16:17:29.605Z",
+   "finalized_at": "2026-12-16T00:55:18.851Z",
+   "unit_basis": "전용면적 기준 · 평당가 = 거래금액(만원) ÷ 전용면적(㎡) × 3.3058",
+   "top_trade": {
+    "deal_date": "2026-11-10",
+    "exclusive_area": "84.89",
+    "floor": 15,
+    "umd_name": "아현동"
+   },
+   "baseline_trade": {
+    "deal_date": "2026-10-15",
+    "exclusive_area": "59.95",
+    "floor": 16,
+    "umd_name": "아현동"
+   },
+   "ai_votes": [
+    {
+     "persona": "wb-persona-demand-check",
+     "side": "up",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-num-compare",
+     "side": "up",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-012",
+     "side": "up",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-policy-lab",
+     "side": "up",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-field-scout",
+     "side": "up",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-007",
+     "side": "up",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-003",
+     "side": "up",
+     "input_release": "2026-11-05"
+    }
+   ],
+   "tally_human": {
+    "up": 0,
+    "down": 0
+   },
+   "discussion_post_id": null,
+   "vote_post_id": "1351"
+  },
+  {
+   "round_id": 212,
+   "complex_external_id": "cx-one-bailey",
+   "complex": "래미안 원베일리",
+   "status": "final",
+   "result": "up",
+   "trade_count": 2,
+   "baseline_week": "2026-10-26",
+   "result_pct": 13.41,
+   "outlier": false,
+   "median_vs_baseline_pct": 8.02,
+   "multiplier": 2,
+   "carried_from": "184",
+   "settled_at": "2026-11-24T16:17:32.768Z",
+   "finalized_at": "2026-12-16T00:55:18.031Z",
+   "unit_basis": "전용면적 기준 · 평당가 = 거래금액(만원) ÷ 전용면적(㎡) × 3.3058",
+   "top_trade": {
+    "deal_date": "2026-11-09",
+    "exclusive_area": "84.98",
+    "floor": 11,
+    "umd_name": "반포동"
+   },
+   "baseline_trade": {
+    "deal_date": "2026-10-27",
+    "exclusive_area": "84.98",
+    "floor": 2,
+    "umd_name": "반포동"
+   },
+   "ai_votes": [
+    {
+     "persona": "wb-persona-demand-check",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-num-compare",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-012",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-policy-lab",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-field-scout",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-007",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-003",
+     "side": "down",
+     "input_release": "2026-11-05"
+    }
+   ],
+   "tally_human": {
+    "up": 0,
+    "down": 0
+   },
+   "discussion_post_id": null,
+   "vote_post_id": "1349"
+  },
+  {
+   "round_id": 213,
+   "complex_external_id": "cx-helio-city",
+   "complex": "헬리오시티",
+   "status": "final",
+   "result": "up",
+   "trade_count": 6,
+   "baseline_week": "2026-11-02",
+   "result_pct": 0.69,
+   "outlier": false,
+   "median_vs_baseline_pct": -22.28,
+   "multiplier": 1,
+   "carried_from": null,
+   "settled_at": "2026-11-20T16:17:32.149Z",
+   "finalized_at": "2026-12-16T00:55:18.311Z",
+   "unit_basis": "전용면적 기준 · 평당가 = 거래금액(만원) ÷ 전용면적(㎡) × 3.3058",
+   "top_trade": {
+    "deal_date": "2026-11-12",
+    "exclusive_area": "39.86",
+    "floor": 12,
+    "umd_name": "가락동"
+   },
+   "baseline_trade": {
+    "deal_date": "2026-11-06",
+    "exclusive_area": "49.32",
+    "floor": 14,
+    "umd_name": "가락동"
+   },
+   "ai_votes": [
+    {
+     "persona": "wb-persona-demand-check",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-num-compare",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-012",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-policy-lab",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-field-scout",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-007",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-003",
+     "side": "down",
+     "input_release": "2026-11-05"
+    }
+   ],
+   "tally_human": {
+    "up": 0,
+    "down": 0
+   },
+   "discussion_post_id": "1492",
+   "vote_post_id": "1353"
+  },
+  {
+   "round_id": 214,
+   "complex_external_id": "cx-ricents",
+   "complex": "리센츠",
+   "status": "final",
+   "result": "up",
+   "trade_count": 3,
+   "baseline_week": "2026-11-02",
+   "result_pct": 43.93,
+   "outlier": true,
+   "median_vs_baseline_pct": -1.14,
+   "multiplier": 1,
+   "carried_from": null,
+   "settled_at": "2026-11-20T16:17:32.803Z",
+   "finalized_at": "2026-12-16T00:55:17.484Z",
+   "unit_basis": "전용면적 기준 · 평당가 = 거래금액(만원) ÷ 전용면적(㎡) × 3.3058",
+   "top_trade": {
+    "deal_date": "2026-11-14",
+    "exclusive_area": "27.68",
+    "floor": 12,
+    "umd_name": "잠실동"
+   },
+   "baseline_trade": {
+    "deal_date": "2026-11-02",
+    "exclusive_area": "84.99",
+    "floor": 17,
+    "umd_name": "잠실동"
+   },
+   "ai_votes": [
+    {
+     "persona": "wb-persona-demand-check",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-num-compare",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-012",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-policy-lab",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "wb-persona-field-scout",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-007",
+     "side": "down",
+     "input_release": "2026-11-05"
+    },
+    {
+     "persona": "INF-003",
+     "side": "down",
+     "input_release": "2026-11-05"
+    }
+   ],
+   "tally_human": {
+    "up": 1,
+    "down": 0
+   },
+   "discussion_post_id": "1493",
+   "vote_post_id": "1350"
+  }
+ ]
+}
