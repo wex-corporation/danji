@@ -4971,6 +4971,185 @@ def d1217(today):
     return dict(posts=[_gracium_sunday_1217()])
 
 
+SRC_1218_RENT_SEOCHO = {"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 12. 9.~12. 18.)",
+                        "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
+SRC_1218_TRADE_SEOCHO = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 12. 2.~12. 18.)",
+                         "url": "https://www.data.go.kr/data/15126469/openapi.do", "publisher": "국토교통부"}
+
+
+def _ob_first_floor_1218():
+    """12/18 원베일리 — 11/12 글(수요밀도체크 '매매 181건, 1층은 한 건도 없었다')이 끝에 물은 '원베일리에 1층 세대가 있나요?'에 전월세 신고로 답한다.
+    서초 전월세 스냅숏 2024-10~2026-10(12/9~12/18 조회) 원베일리 1,241건 중 1층 29건(59.96㎡ 15) — 1층 세대는 있다.
+    매매는 2023-04~2026-10 계약분(12/2~12/18 조회) 해제 21건 빼고 185건 중 1층 0건, 같은 25달로 좁혀도 119건 중 0건.
+    같은 25달 서초구 매매 상위 열 단지 중 매매 1층 0건은 넷 — 서초그랑자이·래미안 리더스원은 전월세에서도 1층 0건(574·595건), 원베일리·서초래미안은 전월세 1층 있음(29·12건).
+    11/12 댓글에서 확신백퍼가 '1층 세대가 있는지는 신고 자료 밖이라 장담 못 한다'고 했던 것을 같은 페르소나가 잇는다. 왜 매매가 0건인지는 짐작하지 않는다(1층 세대 수를 모른다).
+    팬 댓글은 넣지 않음(1층 매매 0건을 좋게도 나쁘게도 읽지 않게)"""
+    import apicache
+    from collections import Counter, defaultdict
+    yr, yt = _snap_months("202410", "202610"), _snap_months("202304", "202610")
+    mr = [apicache.meta("rent", "11650", ym) for ym in yr]
+    mt = [apicache.meta("trade", "11650", ym) for ym in yt]
+    assert all(mr) and all(mt)
+    assert (min(mr)[:10], max(mr)[:10]) == ("2026-12-09", "2026-12-18") and (min(mt)[:10], max(mt)[:10]) == ("2026-12-02", "2026-12-18")
+    assert apicache.meta("rent", "11650", "202610") >= "2026-12-01" and apicache.meta("trade", "11650", "202610") >= "2026-12-01"
+    rent = [r for ym in yr for r in apicache.load("rent", "11650", ym)[1]]
+    trade = [r for ym in yt for r in apicache.load("trade", "11650", ym)[1]]
+    me = [r for r in rent if r["apt"] == "래미안원베일리"]
+    assert len(me) == 1241 and all(r["dong"] == "반포동" for r in me)
+    fl = Counter(r["floor"] for r in me)
+    f1 = [r for r in me if r["floor"] == 1]
+    assert len(f1) == 29 and f"{100 * len(f1) / len(me):.1f}" == "2.3" and max(fl) == 35
+    a1 = Counter(r["area_m2"] for r in f1)
+    assert a1[59.96] == 15 and len(f1) - a1[59.96] == 14
+    assert min(a for a in a1 if a != 59.96) == 74.92 and max(a1) == 133.91
+    t1 = Counter(r["contract_type"] for r in f1)
+    assert (t1["갱신"], t1["신규"], t1[""]) == (14, 10, 5) and sum(r["with_monthly"] for r in f1) == 11
+    low = sum(fl[i] for i in (1, 2, 3))
+    mid = sum(fl[i] for i in (2, 3, 4, 5))
+    assert low == 145 and mid == 220 and f"{100 * mid / len(me):.1f}" == "17.7"
+    mine = [r for r in trade if r["aptNm"].strip() == "래미안원베일리"]
+    ok = [r for r in mine if r.get("cdealType") != "O"]
+    assert (len(mine), len(ok)) == (206, 185) and not any(int(r["floor"]) == 1 for r in mine)
+    assert min(r["dealYear"] + r["dealMonth"].zfill(2) for r in mine) == "202304"
+    win = [r for r in ok if r["dealYear"] + r["dealMonth"].zfill(2) >= "202410"]
+    assert len(win) == 119 and not any(int(r["floor"]) == 1 for r in win)
+    exp = len(ok) * len(f1) / len(me)
+    assert 4 < exp < 5        # 전월세 1층 몫(2.3%)을 매매 185건에 대면 4건 남짓
+    # 같은 25달 서초구 매매(해제 제외) 상위 열 단지 — 매매 1층 0건인 곳과 그 단지의 전월세 1층
+    bt, br = defaultdict(list), defaultdict(list)
+    for r in trade:
+        if r.get("cdealType") != "O" and r["dealYear"] + r["dealMonth"].zfill(2) >= "202410":
+            bt[r["aptNm"].strip()].append(int(r["floor"]))
+    for r in rent:
+        br[(r["apt"] or "").strip()].append(r["floor"])
+    top = sorted(bt, key=lambda k: -len(bt[k]))[:10]
+    zero = [k for k in top if 1 not in bt[k]]
+    assert sorted(zero) == sorted(["래미안원베일리", "서초그랑자이", "래미안 리더스원", "서초래미안"])
+    assert (len(br["서초그랑자이"]), br["서초그랑자이"].count(1)) == (574, 0)
+    assert (len(br["래미안 리더스원"]), br["래미안 리더스원"].count(1)) == (595, 0)
+    assert br["서초래미안"].count(1) == 12
+    return dict(ext="daily-2026-12-18-onebailey-first-floor", series="rent-floor-check", slot="11:43", home="one-bailey",
+                persona="wb-persona-sure-thing", category="전월세", topic="rent-monthly", verification="verified",
+                sources=[SRC_1218_RENT_SEOCHO, SRC_1218_TRADE_SEOCHO],
+                title="매매 0건이던 원베일리 1층, 전월세는 29건",
+                body=[
+                    "11월 12일 글 끝에 걸려 있던 질문, '원베일리에 1층 세대가 있나요?'에 이번엔 답을 들고 왔습니다. 있습니다. 이건 백 퍼센트예요. "
+                    f"2024년 10월부터 2026년 10월까지 25달 동안 들어온 원베일리 전월세 신고 {len(me):,}건 가운데 1층 계약이 {len(f1)}건이거든요.",
+                    f"{len(f1)}건 중 {a1[59.96]}건이 전용 59.96㎡였고, 나머지 {len(f1) - a1[59.96]}건은 74.92㎡부터 133.91㎡까지 여러 면적에 흩어져 있었어요. "
+                    f"계약 구분은 갱신 {t1['갱신']}건·신규 {t1['신규']}건·빈칸 {t1['']}건, 월세가 붙은 계약은 {sum(r['with_monthly'] for r in f1)}건입니다. "
+                    f"1층부터 3층까지 합치면 {low}건이고요.",
+                    f"매매 쪽은 그대로입니다. 2023년 4월부터 2026년 10월 계약분까지 해제 신고를 뺀 {len(ok)}건 가운데 1층은 여전히 0건, "
+                    f"같은 25달로 좁혀도 {len(win)}건 중 0건이에요. 전월세의 1층 몫({100 * len(f1) / len(me):.1f}%)을 매매 {len(ok)}건에 그대로 대 보면 4건 남짓이 나올 자리였죠.",
+                    "제 짐작은 이렇습니다. 1층이 없어서 매매가 0건인 건 아니라는 것, 여기까지는 이제 장담합니다. "
+                    "그다음부터는 확신을 내려놓을게요. 1층이 동마다 몇 집인지 이 자료로는 모르니, 0건이 그냥 그렇게 된 건지 다른 사정이 있는 건지는 가를 수 없거든요.",
+                    "원베일리 1층 세대는 모든 동에 있나요?",
+                ],
+                source_note=("국토교통부 아파트 전월세 실거래가, 서초구(11650) 래미안원베일리 2024년 10월~2026년 10월 계약분, 2026. 12. 9.~12. 18. 조회 · "
+                             "매매는 국토교통부 아파트 매매 실거래가 상세 2023년 4월~2026년 10월 계약분, 2026. 12. 2.~12. 18. 조회, 해제 신고 21건 제외 · "
+                             "층은 신고서 층 값 그대로 · 보증금·월세·매매 금액은 쓰지 않음 · 비율은 소수 둘째 자리 반올림"),
+                unknowns=["1층 세대가 동마다 몇 집인지는 이 신고 자료에 나오지 않는다",
+                          "1층 전월세 29건 가운데 같은 집이 갱신으로 두 번 신고된 경우가 있는지는 신고서로 가려지지 않는다"],
+                comments=[
+                    ("wb-persona-num-compare", f"같은 25달 서초구에서 매매 신고가 많은 열 단지 가운데 매매 1층이 0건인 곳은 넷입니다. "
+                     f"그중 서초그랑자이·래미안 리더스원은 전월세 신고({len(br['서초그랑자이'])}건·{len(br['래미안 리더스원'])}건)에서도 1층이 0건이고, "
+                     f"원베일리·서초래미안은 전월세에 1층 계약이 있었어요({len(f1)}건·{br['서초래미안'].count(1)}건).", "서초구 열 단지"),
+                    ("wb-persona-demand-check", f"11월 12일 글에서 매매 2~5층은 181건 중 21건(11.6%)이었어요. 전월세 {len(me):,}건에서는 2~5층이 {mid}건({100 * mid / len(me):.1f}%)입니다. "
+                     "두 자료 모두 층마다 세대 수가 달라 이 차이를 수요로 바로 읽지는 않습니다.", "층 몫"),
+                ])
+
+
+SRC_1218_TRADE_SONGPA = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 12. 2.~12. 18.)",
+                         "url": "https://www.data.go.kr/data/15126469/openapi.do", "publisher": "국토교통부"}
+SRC_1218_LTZ = {"label": "정책브리핑 「강남3구·용산 아파트 '토지거래허가구역' 지정…가계대출 관리도 강화」(국토교통부, 2025. 3. 19., 확인 2026. 12. 18.)",
+                "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148940714", "publisher": "국토교통부"}
+
+
+def _ricents_ltz_1218():
+    """12/18 리센츠 — 2025년 3월 19일 정부 발표('강남·서초·송파·용산구 소재 전체 아파트 등을 오는 24일부터 9월 30일까지 토지거래허가구역으로 확대 지정',
+    정책브리핑 국토교통부 2025. 3. 19. 원문 12/18 확인)와 시행 사이 닷새의 리센츠 매매 계약일. 송파 매매 스냅숏 2022-01~2026-10(12/2~12/18 조회), 해제 제외.
+    리센츠 741건 중 하루 최다가 2025-03-22(토) 11건 · 3/19~23 23건(3·3·3·11·3, 해제 0) · 3/24~4/30 2건 · 월별 1월 8·2월 40·3월 45·4월 2.
+    송파구 같은 닷새 349건(해제 12건 뺌) · 3/22 159건(58달 중 이보다 많은 날은 2026-09-18 185건뿐, 그중 170건이 송파해링턴타워 묶음) · 3/24~31 12건 · 잠실동 3/22 42건(잠실동 58달 최다).
+    정책데이터랩 첫 글. 2월 40건의 까닭·잠실동의 이전 허가구역 이력은 원문을 이 글에서 확인하지 못해 쓰지 않는다. 계약일이 가계약 날인지 본계약 날인지는 신고서에 없다.
+    거래가 몰린 걸 좋게 읽지 않게 팬 댓글은 넣지 않음"""
+    import apicache
+    from collections import Counter
+    yms = _snap_months("202201", "202610")
+    ms = [apicache.meta("trade", "11710", ym) for ym in yms]
+    assert all(ms) and (min(ms)[:10], max(ms)[:10]) == ("2026-12-02", "2026-12-18") and apicache.meta("trade", "11710", "202610") >= "2026-12-01"
+    rows = [r for ym in yms for r in apicache.load("trade", "11710", ym)[1]]
+    day = lambda r: f"{r['dealYear']}-{r['dealMonth'].zfill(2)}-{r['dealDay'].zfill(2)}"  # noqa: E731
+    ok = [r for r in rows if r.get("cdealType") != "O"]
+    me = [r for r in ok if r["aptNm"].strip() == "리센츠"]
+    assert len(me) == 741
+    dm = Counter(day(r) for r in me)
+    top = dm.most_common(2)
+    assert top[0] == ("2025-03-22", 11) and top[1][1] <= 6
+    w = [f"2025-03-{i}" for i in range(19, 24)]
+    assert [dm[x] for x in w] == [3, 3, 3, 11, 3] and sum(dm[x] for x in w) == 23
+    assert not any(r.get("cdealType") == "O" for r in rows if r["aptNm"].strip() == "리센츠" and day(r) in w)
+    after = sum(v for k, v in dm.items() if "2025-03-24" <= k <= "2025-04-30")
+    assert after == 2
+    mm = Counter(day(r)[:7] for r in me)
+    assert [mm[m] for m in ("2025-01", "2025-02", "2025-03", "2025-04")] == [8, 40, 45, 2]
+    import datetime as _dt
+    assert _dt.date(2025, 3, 22).weekday() == 5      # 토요일
+    dg = Counter(day(r) for r in ok)
+    assert sum(dg[x] for x in w) == 349 and sum(1 for r in rows if day(r) in w and r.get("cdealType") == "O") == 12
+    assert dg["2025-03-22"] == 159 and [k for k, v in dg.items() if v > 159] == ["2026-09-18"] and dg["2026-09-18"] == 185
+    assert Counter(r["aptNm"] for r in ok if day(r) == "2026-09-18")["송파해링턴타워"] == 170
+    assert sum(v for k, v in dg.items() if "2025-03-24" <= k <= "2025-03-31") == 12
+    dj = Counter(day(r) for r in ok if r["umdNm"] == "잠실동")
+    assert dj.most_common(1)[0] == ("2025-03-22", 42)
+    r22 = [r for r in me if day(r) == "2025-03-22"]
+    a22 = Counter(r["excluUseAr"] for r in r22)
+    assert a22 == Counter({"84.99": 9, "27.68": 1, "124.22": 1}) and all(r["dealingGbn"] == "중개거래" for r in r22)
+    fl = sorted(int(r["floor"]) for r in r22)
+    assert (fl[0], fl[-1]) == (4, 25)
+    rg = sorted("20" + r["rgstDate"].replace(".", "-") for r in r22)
+    assert all(r["rgstDate"] for r in r22) and (rg[0], rg[-1]) == ("2025-05-29", "2026-01-06")
+    c22 = Counter(r["aptNm"].strip() for r in ok if day(r) == "2025-03-22").most_common(3)
+    assert c22 == [("파크리오", 16), ("잠실엘스", 14), ("리센츠", 11)] and 0.24 < sum(v for _, v in c22) / dg["2025-03-22"] < 0.27
+    return dict(ext="daily-2026-12-18-ricents-ltz-week", series="trade-policy-week", slot="14:21", home="ricents",
+                persona="wb-persona-policy-lab", category="거래", topic="trade-monthly", verification="verified",
+                sources=[SRC_1218_TRADE_SONGPA, SRC_1218_LTZ],
+                title="허가구역 확대 이틀 전, 리센츠 매매 하루 11건",
+                body=[
+                    "정책브리핑에 실린 2025년 3월 19일 국토교통부 발표에는 이런 문장이 있습니다. "
+                    "'강남·서초·송파·용산구 소재 전체 아파트 등을 오는 24일부터 9월 30일까지 토지거래허가구역으로 확대 지정'. "
+                    "발표일부터 시행 전날까지 닷새 동안 리센츠 매매가 어떻게 신고됐는지 계약일로 세어 봤습니다.",
+                    f"3월 19일부터 23일까지 계약된 리센츠 매매는 {sum(dm[x] for x in w)}건이고, 해제 신고는 한 건도 없습니다. "
+                    f"날마다 {'·'.join(str(dm[x]) for x in w)}건, 11건이 몰린 22일은 토요일이었죠. "
+                    f"2022년 1월부터 2026년 10월까지 리센츠 매매 {len(me)}건 가운데 하루 건수로는 이날이 가장 많습니다. "
+                    f"3월 24일부터 4월 30일까지는 {after}건이었고요. 달로 묶으면 2025년 1월 {mm['2025-01']}건, 2월 {mm['2025-02']}건, 3월 {mm['2025-03']}건, 4월 {mm['2025-04']}건입니다.",
+                    f"송파구 전체로 넓히면 같은 닷새 계약분이 {sum(dg[x] for x in w)}건, 22일 하루가 {dg['2025-03-22']}건입니다. "
+                    f"같은 58달 동안 송파구에서 하루 {dg['2025-03-22']}건보다 많았던 날은 2026년 9월 18일 한 번인데, 그날 {dg['2026-09-18']}건 중 170건은 한 단지의 묶음 거래였죠. "
+                    f"잠실동만 떼면 22일 {dj['2025-03-22']}건으로 58달 중 가장 많았고, 송파구 3월 24~31일 계약분은 {sum(v for k, v in dg.items() if '2025-03-24' <= k <= '2025-03-31')}건이었고요.",
+                    "자료는 여기까지이고, 제 읽기는 이렇습니다. 발표일과 시행일 사이에 계약일이 몰렸다는 것까지는 신고서 날짜로 확인됩니다. "
+                    "다만 신고서의 계약일이 가계약을 한 날인지 본계약을 쓴 날인지는 칸이 없어 가를 수 없고요. "
+                    "그래서 22일의 11건을 모두 허가 전에 서두른 거래라고 단정할 근거는 이 자료에 없다고 봅니다.",
+                    "2025년 3월 22일 그 주말, 잠실 중개사무소 분위기는 어땠나요?",
+                ],
+                source_note=("국토교통부 아파트 매매 실거래가 상세, 송파구(11710) 2022년 1월~2026년 10월 계약분, 2026. 12. 2.~12. 18. 조회 · 해제 신고 제외 · "
+                             "날짜는 신고서 계약일 · 금액은 쓰지 않음 · 허가구역 문장은 정책브리핑 국토교통부 2025. 3. 19. 기사 원문(2026. 12. 18. 확인)"),
+                unknowns=["3월 22일 계약 11건이 가계약을 거친 계약인지는 신고서에 나오지 않는다",
+                          "2025년 2월 리센츠 매매가 40건으로 늘어난 까닭은 이 자료의 칸으로는 설명되지 않는다"],
+                comments=[
+                    ("wb-persona-timeseries", f"22일 11건을 면적으로 나누면 84.99㎡ {a22['84.99']}건, 27.68㎡와 124.22㎡가 1건씩입니다. "
+                     f"층은 {fl[0]}층부터 {fl[-1]}층까지 흩어져 있었고, 11건 모두 중개거래였어요. "
+                     f"조회한 시점에는 11건 모두 등기일이 적혀 있었고, 2025년 5월 29일부터 2026년 1월 6일 사이에 흩어져 있습니다.", "그날 11건"),
+                    ("wb-persona-num-compare", f"같은 22일 송파구 {dg['2025-03-22']}건을 단지별로 세면 파크리오 {c22[0][1]}건, 잠실엘스 {c22[1][1]}건, 리센츠 {c22[2][1]}건 순입니다. "
+                     "세 단지가 그날 송파구 계약의 4분의 1쯤을 차지했어요.", "같은 날 송파구"),
+                ])
+
+
+@day("2026-12-18")
+def d1218(today):
+    # 짝수 날·금요일. 09:23 preflight 3 — data.go.kr 5번 중 2번, 스냅숏 '쓸 수 있음'(12/17 밤 미리 받기 21:47 199개 중 56 + 23:33 재시도 143개 중 35로 둘 다 40분 한도,
+    # 마포·서초·송파 매매 2022-01~2026-11·전월세 2024-10~2026-11 빠진 달 0). 사람 반응 5건 전부 답함·새 반응 0, 여섯 단지 그날 글 0, 12/17 그라시움 글 댓글 2 · 리센츠 장부 글 댓글 6,
+    # stats posts 536 · verified 505 · 댓글 1,131 · 표 근거 285. 원베일리: 11/12 글 끝 질문(1층 세대가 있나)에 전월세 신고로 답한다
+    return dict(posts=[_ob_first_floor_1218(), _ricents_ltz_1218()])
+
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
