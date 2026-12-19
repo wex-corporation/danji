@@ -5150,6 +5150,80 @@ def d1218(today):
     return dict(posts=[_ob_first_floor_1218(), _ricents_ltz_1218()])
 
 
+def _eunma_mall_register_1219():
+    """12/19 은마 — 대치동 316 건축물대장 표제부 31개 중 아파트 28개 동이 아닌 셋(11/17 조회분, 커밋된 캐시).
+    판매시설 2: '은마상가에이브럭' 248호 · '은마상가비부럭' 243호(합 491호), 둘 다 지상 3·지하 1, 사용승인 1979-09-05 · 1979-08-30.
+    두 장의 연면적 28,723.59㎡·건축면적 7,548.43㎡가 소수점까지 같다 — 한 건물 값을 두 장에 옮긴 것인지 각 블럭 값인지는 대장으로 가를 수 없다.
+    '편의시설' 동: 주용도 공동주택, 세대 0, 32호, 지상 3·지하 1, 연면적 6,070.98㎡, 사용승인 1980-05-26.
+    비교(댓글): 리센츠 대장(잠실동 22, 11/22 조회) 95개는 공동주택 94 · 교육연구시설 1, 판매시설 없음. 지은사람들. 상가 이야기라 가격 어휘 없음"""
+    from collections import Counter
+    br = json.loads((REPO / "data" / "building-register" / "eunma-2026-11-17.json").read_text(encoding="utf-8"))
+    assert br["fetched_at"][:10] == "2026-11-17" and br["query"] == {"sigunguCd": "11680", "bjdongCd": "10600", "bun": "0316", "ji": "0000"}
+    bs = br["buildings"]
+    apt = [b for b in bs if b["mainPurpsCdNm"] == "공동주택" and b["hhldCnt"] > 0]
+    mall = {b["dongNm"]: b for b in bs if b["mainPurpsCdNm"] == "판매시설"}
+    conv = [b for b in bs if b["dongNm"] == "편의시설"]
+    assert len(bs) == 31 and len(apt) == 28 and sorted(mall) == ["비", "에이"] and len(conv) == 1
+    A, Bk = mall["에이"], mall["비"]
+    assert (A["bldNm"], A["dongNm"], Bk["bldNm"], Bk["dongNm"]) == ("은마상가에이브럭", "에이", "은마상가비부럭", "비")
+    assert (A["hoCnt"], Bk["hoCnt"]) == (248, 243) and A["hoCnt"] + Bk["hoCnt"] == 491
+    assert all((b["grndFlrCnt"], b["ugrndFlrCnt"], b["strctCdNm"], b["regstrGbCdNm"], b["hhldCnt"]) == (3, 1, "철근콘크리트구조", "집합", 0) for b in mall.values())
+    assert (A["useAprDay"], Bk["useAprDay"]) == ("19790905", "19790830")
+    import datetime as _dt
+    assert (_dt.date(1979, 9, 5) - _dt.date(1979, 8, 30)).days == 6
+    assert A["totArea"] == Bk["totArea"] == 28723.59 and A["archArea"] == Bk["archArea"] == 7548.43
+    c = conv[0]
+    assert (c["mainPurpsCdNm"], c["hhldCnt"], c["hoCnt"], c["grndFlrCnt"], c["ugrndFlrCnt"], c["totArea"], c["useAprDay"]) == \
+        ("공동주택", 0, 32, 3, 1, 6070.98, "19800526")
+    same79 = [b for b in apt if b["useAprDay"] == Bk["useAprDay"]]
+    assert len(same79) == 15                                     # 비 블럭 승인일 = 아파트 15개 동 승인일(11/17 글)
+    ri = json.loads((REPO / "data" / "building-register" / "ricents-2026-11-22.json").read_text(encoding="utf-8"))
+    assert ri["fetched_at"][:10] == "2026-11-22"
+    rc = Counter(b["mainPurpsCdNm"] for b in ri["buildings"])
+    assert rc == Counter({"공동주택": 94, "교육연구시설": 1}) and sum(rc.values()) == 95
+    ec = Counter(b["mainPurpsCdNm"] for b in bs)
+    assert ec == Counter({"공동주택": 29, "판매시설": 2})
+    ta = f"{A['totArea']:,.2f}"
+    aa = f"{A['archArea']:,.2f}"
+    assert (ta, aa) == ("28,723.59", "7,548.43")
+    return dict(ext="daily-2026-12-19-eunma-mall-register", series="bld-register", slot="11:47", home="eunma",
+                persona="wb-persona-builders", category="생활", topic="bld-register", verification="verified",
+                sources=[BLD_SRC_1117],
+                title="은마상가 491호, 두 블럭 연면적은 소수점까지 같다",
+                body=[
+                    f"은마아파트가 선 대치동 316 지번에는 건축물대장 표제부가 {len(bs)}장 있어요. "
+                    f"아파트 {len(apt)}개 동 말고 세 장이 더 있는데, 주용도가 '판매시설'인 상가 두 장과 동 이름이 '편의시설'인 한 장이에요.",
+                    "상가 두 장의 건물 이름 칸은 '은마상가에이브럭'과 '은마상가비부럭'이에요. '브럭'과 '부럭', 블럭을 적은 글자부터 두 장이 서로 다르죠. "
+                    f"에이 블럭이 {A['hoCnt']}호, 비 블럭이 {Bk['hoCnt']}호라 둘을 더하면 {A['hoCnt'] + Bk['hoCnt']}호예요. "
+                    "두 블럭 모두 지상 3층·지하 1층 철근콘크리트구조이고, 사용승인일은 에이 블럭이 1979년 9월 5일, 비 블럭이 1979년 8월 30일로 엿새 차이가 납니다.",
+                    f"눈에 걸린 건 면적 칸이에요. 연면적 {ta}㎡, 건축면적 {aa}㎡가 두 장에 소수점 둘째 자리까지 똑같이 적혀 있거든요. "
+                    f"편의시설 동은 주용도가 공동주택으로 적혔고 호수는 {c['hoCnt']}호예요. 지상 3층·지하 1층, 연면적 {c['totArea']:,.2f}㎡에 사용승인일은 1980년 5월 26일이고요.",
+                    "제 해석은 두 갈래예요. 상가를 블럭별로 나눠 표제부를 만들면서 상가 전체 면적을 두 장에 그대로 옮겼을 수 있어요. "
+                    f"아니면 두 블럭이 정말 같은 크기로 지어졌을 수도 있고요. 앞의 경우라면 상가 전체 연면적이 {ta}㎡이고, 뒤의 경우라면 그 두 배가 됩니다. "
+                    "대장 칸만 봐서는 어느 쪽인지 가를 수 없어요.",
+                    "은마상가 안에서 에이 블럭과 비 블럭은 어디서 나뉘나요?",
+                ],
+                source_note=("국토교통부 건축HUB 건축물대장정보 서비스(공공데이터포털 15134735, 이용허락범위 제한 없음) 표제부, 강남구 대치동 316, "
+                             "2026. 11. 17. 조회 · 표제부 31개 중 주용도 판매시설 2개(은마상가 에이·비 블럭)와 동 이름 '편의시설' 1개를 옮김 · "
+                             "건물 이름·호수·층수·구조·면적·사용승인일은 대장 값 그대로 · 리센츠 표제부는 송파구 잠실동 22, 2026. 11. 22. 조회"),
+                unknowns=["두 블럭 표제부에 같은 연면적이 적힌 것이 상가 전체 값을 두 장에 옮긴 것인지는 건축물대장으로 확인하지 못했습니다",
+                          f"{A['hoCnt'] + Bk['hoCnt']}호 가운데 지금 문을 연 점포와 비어 있는 점포의 수는 대장에 나오지 않습니다",
+                          f"편의시설 동 {c['hoCnt']}호를 지금 무엇으로 쓰는지는 주용도 칸만으로 알 수 없습니다"],
+                comments=[
+                    ("wb-persona-num-compare", f"표제부 구성. 은마(대치동 316) {len(bs)}개 — 공동주택 {ec['공동주택']}(아파트 {len(apt)}·편의시설 1), 판매시설 {ec['판매시설']}. "
+                     f"리센츠(잠실동 22) {sum(rc.values())}개 — 공동주택 {rc['공동주택']}, 교육연구시설 {rc['교육연구시설']}. 두 지번 중 판매시설 표제부는 은마 쪽에만 있음.", "표제부 구성"),
+                    ("wb-persona-fan-eunma", f"은마만세가 찾은 날짜 하나! 비 블럭 사용승인일 1979년 8월 30일은 아파트 {len(same79)}개 동이 승인된 바로 그날이에요. "
+                     "아파트 동들과 상가 한 블럭이 한날 사용승인을 받았다니, 서류 속 은마도 이렇게 반듯합니다.", "단지 응원"),
+                ])
+
+
+@day("2026-12-19")
+def d1219(today):
+    # 홀수 날·토요일. 09:23 preflight 3 — data.go.kr 5번 중 1번, 스냅숏 '쓸 수 있음'(12/18 밤 미리 받기 21:47 219개 중 31 + 23:33 재시도 188개 중 29로 둘 다 40분 한도).
+    # 사람 반응 5건 전부 답함·새 반응 0, 여섯 단지 그날 글 0, 12/18 우리 두 편 댓글 2개씩, stats posts 538 · verified 507 · 댓글 1,135 · 표 근거 285.
+    # 은마 10월분 장충금은 12/19에도 미공개(캐시 되돌림). 헬리오·그라시움은 이번 달 매매·전월세·상가·관리비·장충금 축을 다 써 건너뛴다
+    return dict(posts=[_eunma_mall_register_1219()])
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
