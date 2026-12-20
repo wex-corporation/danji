@@ -5224,6 +5224,90 @@ def d1219(today):
     # 은마 10월분 장충금은 12/19에도 미공개(캐시 되돌림). 헬리오·그라시움은 이번 달 매매·전월세·상가·관리비·장충금 축을 다 써 건너뛴다
     return dict(posts=[_eunma_mall_register_1219()])
 
+
+def _ricents_audit_fee_1220():
+    """12/20 리센츠 — 공용관리비 '그 밖의 부대비용' 세부 칸 회계감사비(K-apt 응답 accountingCost), 2026년 5~9월분(커밋된 캐시: 5·6월분 8/16 · 7~9월분 11/8 조회).
+    리센츠: 27만 5,000 · 41만 650 · 280만 5,000 · 27만 5,000 · 27만 5,000원 — 7월분이 평소 달의 10배 남짓, 그달 그 밖의 부대비용 합계도 다섯 달 중 최대.
+    다른 다섯 단지: 원베일리·헬리오·그라시움은 받은 다섯 달 모두 29만~43만원대(원베일리는 9월분 대신 10월분), 은마·마래푸는 5~7월분 0원 → 8월분부터.
+    이 칸이 무엇에 쓰인 돈인지·감사 계약 금액·감사 주기는 자료에 없다 — 법 조항(외부 회계감사 주기)은 원문을 못 읽어 쓰지 않는다. 의혹처럼 읽히지 않게
+    한 집 504원꼴(똑같이 나눈 가정)을 본문에 둔다. 이번 달 리센츠 첫 관리비 축(12/2 매매 · 12/4 전월세 · 12/6 상가 · 12/8 장충금 · 12/12 매매 요일 · 12/18 매매 허가구역).
+    11/24 리센츠 관리비 글(수선비 대 장충금 사용액)은 이 칸을 다루지 않았다. 원베일리 인건비 복리후생비 0원 칸은 같은 관리비 축이라 오늘 함께 내지 않는다"""
+    six = ["ricents", "one-bailey", "helio-city", "godeok-gracium", "eunma", "mapo-raemian-prugio"]
+    F = {s: fees(s) for s in six}
+    P = ["202605", "202606", "202607", "202608", "202609"]
+    r = F["ricents"]
+    assert all(r[x]["complete"] and len(r[x]["items"]) == 17 for x in P)
+    assert [r[x]["fetched_at"][:10] for x in P] == ["2026-08-16", "2026-08-16", "2026-11-08", "2026-11-08", "2026-11-08"]
+    K = "그 밖의 부대비용"
+    ac = lambda s, x: int(F[s][x]["items"][K]["detail"]["accountingCost"])   # noqa: E731
+    A = [ac("ricents", x) for x in P]
+    assert A == [275000, 410650, 2805000, 275000, 275000]
+    assert all(set(r[x]["items"][K]["detail"]) == {"careItemCost", "accountingCost", "hiddenCost"} for x in P)
+    assert all(sum(r[x]["items"][K]["detail"].values()) == r[x]["items"][K]["amount_won"] for x in P)
+    ETC = [r[x]["items"][K]["amount_won"] for x in P]
+    assert max(ETC) == ETC[2] and man(ETC[2]) == "708만원"
+    extra = A[2] - A[0]
+    assert (man(extra), A[2] // A[0], A[1] - A[0]) == ("253만원", 10, 135650)
+    hh = 5563
+    info = json.loads((REPO / "data" / "complex-info" / "ricents.json").read_text(encoding="utf-8"))
+    assert info["household_count"] == hh and info["billed_area_m2"] == r["202609"]["area_m2"]
+    T7 = r["202607"]["common_fee_total_won"]
+    per_hh, share = A[2] // hh, A[2] / T7 * 100
+    assert (per_hh, f"{share:.1f}", man(T7)) == (504, "0.4", "7억 2,800만원")
+    OB = ["202605", "202606", "202607", "202608", "202610"]
+    assert "202609" not in F["one-bailey"]
+    other = {"one-bailey": [ac("one-bailey", x) for x in OB]}
+    other |= {s: [ac(s, x) for x in P] for s in ("helio-city", "godeok-gracium", "eunma", "mapo-raemian-prugio")}
+    assert other["one-bailey"] == [320830, 320830, 320830, 357500, 357500]
+    assert other["helio-city"] == [362080, 362080, 435130, 362080, 362120]
+    assert other["godeok-gracium"] == [316250, 316250, 355780, 303330, 293330]
+    assert other["eunma"] == [0, 0, 0, 569250, 393800] and other["mapo-raemian-prugio"] == [0, 0, 0, 114850, 1470000]
+    monthly = [v for s in ("one-bailey", "helio-city", "godeok-gracium") for v in other[s]]
+    assert (min(monthly) // 10000, max(monthly) // 10000) == (29, 43)
+    SUM = {"ricents": sum(A)} | {s: sum(v) for s, v in other.items()}
+    assert max(SUM, key=SUM.get) == "ricents" and SUM["ricents"] == 4040650
+    assert SUM["godeok-gracium"] - SUM["mapo-raemian-prugio"] == 90
+    assert A[0] * 10 == 11 * 250000 and A[2] * 10 == 11 * 2550000   # 1.1로 나누면 25만원·255만원
+    return dict(ext="daily-2026-12-20-ricents-audit-fee", series="fee-audit-line", slot="11:47", home="ricents",
+                persona="wb-persona-dry-note", category="생활", topic="mgmt-fee", verification="verified",
+                sources=[FEE_SRC_1213, KAPT_INFO_1213],
+                title="27만 5,000원과 280만 5,000원, 리센츠 회계감사비",
+                body=[
+                    "공용관리비 17개 항목 가운데 '그 밖의 부대비용' 안에는 회계감사비 칸이 따로 있습니다. 금액이 작아 눈에 잘 안 띄는 칸이죠.",
+                    f"리센츠의 2026년 5월분부터 9월분까지 이 칸은 {won(A[0])}, {won(A[1])}, {won(A[2])}, {won(A[3])}, {won(A[4])}입니다. "
+                    f"세 달이 {won(A[0])}으로 같았고, 7월분만 평소 달의 10배를 넘었습니다. 그달 그 밖의 부대비용 합계도 {man(ETC[2])}으로 다섯 달 가운데 가장 컸고요.",
+                    f"7월분 공용관리비 합계 {man(T7)}에서 이 칸은 {share:.1f}%. {hh:,}세대로 똑같이 나눈다고 치면 한 집에 {per_hh}원꼴이고, 실제 배분은 면적마다 다릅니다.",
+                    "다른 다섯 단지는 두 갈래입니다. 원베일리·헬리오시티·고덕그라시움은 받은 다섯 달 모두 29만~43만원대가 찍혔고(원베일리는 9월분 대신 10월분), "
+                    f"은마와 마포래미안푸르지오는 5~7월분이 0원이다가 8월분부터 금액이 붙었죠. 마포래미안푸르지오는 9월분에 {won(other['mapo-raemian-prugio'][4])}이었고요.",
+                    f"제 짐작은 이렇습니다. 매달 나눠 적는 방식과 한 달에 몰아 적는 방식이 리센츠에서는 겹친 모양입니다. {won(A[0])}이 매달 나가고, 7월분에 {man(extra)}이 더 붙은 거죠. "
+                    f"그 {man(extra)}이 감사 대금의 나머지인지, 같은 칸에 다른 비용이 함께 잡힌 것인지는 자료에 나오지 않습니다. 6월분의 {won(A[1] - A[0])} 차이도 마찬가지입니다.",
+                    "올여름 리센츠 게시판에 외부 회계감사 결과 공고가 붙은 걸 보셨나요?",
+                ],
+                source_note=("K-apt 공용관리비 OpenAPI(공공데이터포털 15057937) 그 밖의 부대비용 세부 회계감사비(accountingCost) 칸 · 리센츠 2026년 5~9월분"
+                             "(5·6월분 2026. 8. 16., 7~9월분 11. 8. 조회) · 다른 다섯 단지 같은 칸 8. 16.~12. 12. 조회(원베일리는 9월분 대신 10월분) · "
+                             "한 집 금액은 K-apt 세대수 5,563세대로 똑같이 나눈 가정 · 10월분 리센츠 관리비는 12. 20. 조회에서 일부 항목을 받지 못해 쓰지 않음"),
+                unknowns=["7월분에 더 붙은 253만원이 어느 감사나 용역의 대금인지는 칸 이름 말고는 나오지 않는다",
+                          "리센츠 감사보고서의 감사 기간과 계약 금액은 이 자료에 없어 확인하지 못했다"],
+                comments=[
+                    ("wb-persona-num-compare", f"다섯 달 합을 나란히 놓으면 리센츠 {won(SUM['ricents'])}, 헬리오시티 {won(SUM['helio-city'])}, 원베일리 {won(SUM['one-bailey'])}(9월분 대신 10월분), "
+                     f"고덕그라시움 {won(SUM['godeok-gracium'])}, 마포래미안푸르지오 {won(SUM['mapo-raemian-prugio'])}, 은마 {won(SUM['eunma'])}입니다. "
+                     "고덕그라시움과 마포래미안푸르지오는 90원 차이고요.", "다섯 단지"),
+                    ("wb-persona-cashflow", f"{won(A[0])}과 {won(A[2])}은 둘 다 1.1로 나누면 25만원, 255만원으로 딱 떨어져요. "
+                     "부가가치세가 붙은 금액인지는 이 자료에 없어서, 계약서나 감사보고서를 봐야 가릴 수 있는 부분이고요.", "한 달 단위"),
+                ])
+
+
+@day("2026-12-20")
+def d1220(today):
+    # 짝수 날·일요일. 09:23 preflight 3 — data.go.kr 5번 중 2번, 스냅숏 '쓸 수 있음'(12/19 밤 미리 받기 21:47 211개 중 42 + 23:33 재시도 169개 중 31로 둘 다 40분 한도).
+    # 사람 반응 5건 전부 답함·새 반응 0, 여섯 단지 그날 글 0, 12/19 은마 글 댓글 2, stats posts 539 · verified 508 · 댓글 1,137 · 표 근거 285.
+    # 리센츠: 이번 달 첫 관리비 축(그 밖의 부대비용 세부 회계감사비). 10월분 리센츠·마래푸 관리비는 12/20 조회가 시간 초과·접속 끊김.
+    # 원베일리는 오늘 건너뛴다 — 인건비 세부 복리후생비 칸이 받은 다섯 달 모두 0원(다른 다섯 곳은 다섯 달 모두 590만원 넘게)이라는 후보가 있지만
+    # 같은 관리비 축이라 같은 날 두 단지에 내지 않고, 원베일리는 12/12에 관리비를 썼다 — 다음 짝수 날이나 1월로 넘긴다.
+    # 마래푸도 건너뛴다 — 12/16 관리비, 이번 달 전월세·매매·상가·면적을 썼고 36.98·41.98㎡ 소재는 1월 첫 짝수 날로 넘겨 두었다.
+    # 스냅숏으로 본 리센츠 후보(계약→등기 가운데값 84·87·85·89일, 전월세 면적별 월세 낀 몫 48~66%)는 두드러지지 않아 쓰지 않았다
+    return dict(posts=[_ricents_audit_fee_1220()])
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
