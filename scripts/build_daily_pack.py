@@ -5308,6 +5308,89 @@ def d1220(today):
     # 스냅숏으로 본 리센츠 후보(계약→등기 가운데값 84·87·85·89일, 전월세 면적별 월세 낀 몫 48~66%)는 두드러지지 않아 쓰지 않았다
     return dict(posts=[_ricents_audit_fee_1220()])
 
+
+def _eunma_pay_1221():
+    """12/21 은마 — 공용관리비 인건비 세부 급여(K-apt 응답 pay)·상여금(bonus) 칸, 2026년 5~9월분(커밋된 캐시: 5·6월분 8/16 · 7·8월분 11/9 · 9월분 11/15 조회).
+    은마 급여 1억 101만 4,010 → 1억 1,781만 7,420원(+16.6%, 7월분에 한 달 1,044만원), 다른 다섯 단지 급여는 처음과 끝이 0.5% 안(원베일리는 9월분 대신 10월분).
+    상여금 칸에 금액이 있는 곳은 은마뿐(다섯 달 970만 6,810원), 나머지 다섯 곳 다섯 달 0원. 제수당은 233만원 줄어 급여 증가분과 크기가 다르다.
+    사람이 늘었는지·한 사람당 급여가 바뀌었는지는 자료로 못 가른다 — K-apt 관리 인원은 한 숫자(11/30 조회 35명)뿐. 판단하는 말(과다·인상 의혹 등)을 쓰지 않는다.
+    12/13 은마 관리비 글은 승강기유지비 칸, 11/15 글은 제세공과금·수선비 칸이었다 — 인건비 세부 칸은 처음. 늘어난 비용 글이라 팬 댓글은 달지 않는다.
+    원베일리 복리후생비 0원 후보(12/20)와 같은 인건비 세부 축이라, 원베일리는 1월로 넘긴다"""
+    six = ["eunma", "ricents", "mapo-raemian-prugio", "one-bailey", "helio-city", "godeok-gracium"]
+    F = {s: fees(s) for s in six}
+    P = ["202605", "202606", "202607", "202608", "202609"]
+    e = F["eunma"]
+    assert all(e[x]["complete"] and len(e[x]["items"]) == 17 for x in P)
+    assert [e[x]["fetched_at"][:10] for x in P] == ["2026-08-16", "2026-08-16", "2026-11-09", "2026-11-09", "2026-11-15"]
+    det = lambda s, x, k: int(F[s][x]["items"]["인건비"]["detail"][k])   # noqa: E731
+    PAY = [det("eunma", x, "pay") for x in P]
+    assert PAY == [101014010, 105517180, 115964090, 115964090, 117817420]
+    up, jump7 = PAY[-1] - PAY[0], PAY[2] - PAY[1]
+    assert (up, f"{up / PAY[0] * 100:.1f}", man(jump7)) == (16803410, "16.6", "1,044만원")
+    BON = [det("eunma", x, "bonus") for x in P]
+    assert BON == [9706810] * 5
+    PEN = [det("eunma", x, "pension") for x in P]
+    assert PEN == [15306500] * 5
+    SUN = [det("eunma", x, "sundryCost") for x in P]
+    assert (man(SUN[0]), man(SUN[-1]), man(SUN[0] - SUN[-1])) == ("1,617만원", "1,384만원", "232만원")
+    OB = ["202605", "202606", "202607", "202608", "202610"]
+    assert "202609" not in F["one-bailey"]
+    per = {s: (OB if s == "one-bailey" else P) for s in six}
+    for s in six[1:]:
+        p = [det(s, x, "pay") for x in per[s]]
+        assert abs(p[-1] - p[0]) / p[0] <= 0.005, s
+        assert all(det(s, x, "bonus") == 0 for x in per[s]), s
+    LAB = {s: [F[s][x]["items"]["인건비"]["amount_won"] for x in per[s]] for s in six}
+    chg = {s: round((v[-1] - v[0]) / v[0] * 100, 1) for s, v in LAB.items()}
+    assert chg == {"eunma": 12.1, "ricents": -4.0, "mapo-raemian-prugio": 8.6, "one-bailey": 0.7, "helio-city": -1.2, "godeok-gracium": -2.8}
+    MW = [det("mapo-raemian-prugio", x, "welfareBenefit") for x in P]
+    assert (man(MW[0]), man(MW[-1])) == ("592만원", "1,824만원")
+    MP = [det("mapo-raemian-prugio", x, "pay") for x in P]
+    assert abs(MP[-1] - MP[0]) / MP[0] <= 0.001
+    hh = 4424
+    info = json.loads((REPO / "data" / "complex-info" / "eunma.json").read_text(encoding="utf-8"))
+    assert info["household_count"] == hh and info["staff_manage"] == 35 and info["fetched_at"][:10] == "2026-11-30"
+    per_hh = up // hh
+    assert per_hh == 3798
+    return dict(ext="daily-2026-12-21-eunma-pay", series="fee-labor-line", slot="11:47", home="eunma",
+                persona="INF-005", category="생활", topic="mgmt-fee", verification="verified",
+                sources=[FEE_SRC_1213, KAPT_INFO_1213],
+                title="1억 101만원에서 1억 1,781만원, 은마 급여 칸",
+                body=[
+                    "공용관리비의 인건비는 K-apt 공개 자료에서 아홉 칸으로 나뉩니다. 급여, 제수당, 상여금, 퇴직금, 4대 보험료 네 칸, 복리후생비입니다.",
+                    f"은마의 급여 칸은 2026년 5월분 {won(PAY[0])}에서 9월분 {won(PAY[-1])}이 됐습니다. 다섯 달 사이 {won(up)}, {up / PAY[0] * 100:.1f}% 늘었고요. "
+                    f"한 달에 가장 크게 움직인 건 7월분으로, 6월분보다 {man(jump7)} 많았습니다.",
+                    "같은 다섯 달 동안 다른 다섯 단지의 급여 칸은 처음과 끝이 0.5% 안에서 움직였습니다(원베일리는 9월분 대신 10월분). "
+                    f"상여금 칸에 금액이 있는 곳도 은마뿐이에요. 다섯 달 모두 {won(BON[0])}이고, 나머지 다섯 곳은 다섯 달 내내 0원이었습니다.",
+                    f"{hh:,}세대로 똑같이 나눈다고 치면 급여 칸이 늘어난 몫은 한 집에 한 달 {per_hh:,}원꼴입니다. 실제 배분은 면적마다 다르고요.",
+                    f"자료는 여기까지고, 이제 반문을 하나 해 보겠습니다. 다른 칸에서 이름만 옮겨 온 돈일까요? 같은 기간 제수당 칸은 {man(SUN[0])}에서 {man(SUN[-1])}으로 "
+                    f"{man(SUN[0] - SUN[-1])} 줄었는데, 급여 칸이 늘어난 크기와는 차이가 큽니다. 그렇다면 사람이 늘었을까요? K-apt 기본정보의 관리 인원은 "
+                    f"한 숫자({info['staff_manage']}명)로만 있어서 달마다 견줄 수가 없거든요. 다른 칸에서 옮겨 온 돈보다는 급여로 나간 돈 자체가 늘었다고 읽는 쪽이 자료와 맞지만, 왜 늘었는지는 이 표에 없습니다.",
+                    "올여름 은마 관리사무소 인원이나 근무 형태가 바뀌었다는 공고를 보셨나요?",
+                ],
+                source_note=("K-apt 공용관리비 OpenAPI(공공데이터포털 15057937) 인건비 세부 급여(pay)·상여금(bonus)·제수당(sundryCost) 칸 · 은마 2026년 5~9월분"
+                             "(5·6월분 2026. 8. 16., 7·8월분 11. 9., 9월분 11. 15. 조회) · 다른 다섯 단지 같은 칸 8. 16.~12. 12. 조회(원베일리는 9월분 대신 10월분) · "
+                             "관리 인원은 K-apt 기본정보 11. 30. 조회 · 한 집 금액은 K-apt 세대수 4,424세대로 똑같이 나눈 가정 · 10월분 은마 관리비는 아직 받지 못함"),
+                unknowns=["7월분부터 늘어난 급여가 인원이 늘어서인지 한 사람당 급여가 바뀌어서인지는 이 자료로 가를 수 없다",
+                          "매달 970만 6,810원인 상여금이 한 해 상여를 나눠 적는 방식인지는 자료에 적혀 있지 않다"],
+                comments=[
+                    ("wb-persona-num-compare", f"인건비 합계로 보면 다섯 달 사이 은마 {chg['eunma']:+.1f}%, 마포래미안푸르지오 {chg['mapo-raemian-prugio']:+.1f}%, "
+                     f"원베일리 {chg['one-bailey']:+.1f}%, 헬리오시티 {chg['helio-city']:+.1f}%, 고덕그라시움 {chg['godeok-gracium']:+.1f}%, 리센츠 {chg['ricents']:+.1f}%입니다. "
+                     f"마포래미안푸르지오는 급여 칸이 아니라 복리후생비 칸이 {man(MW[0])}에서 {man(MW[-1])}으로 움직였고요.", "다섯 단지"),
+                    ("wb-persona-timeseries", f"급여 칸을 달마다 적으면 {man(PAY[0])}, {man(PAY[1])}, {man(PAY[2])}, {man(PAY[3])}, {man(PAY[4])}이다. "
+                     f"7월분과 8월분은 원 단위까지 같았다. 퇴직금 칸은 다섯 달 내내 {won(PEN[0])}으로 움직이지 않았다.", "달마다"),
+                ])
+
+
+@day("2026-12-21")
+def d1221(today):
+    # 홀수 날·월요일. 09:24 preflight 3 — data.go.kr 5번 중 1번, 스냅숏 '쓸 수 있음'(12/20 밤 미리 받기 21:47 221개 중 34 + 23:33 재시도 187개 중 38로 둘 다 40분 한도).
+    # 사람 반응 5건 전부 답함·새 반응 0, 여섯 단지 그날 글 0(서버 스레드 0), 12/20 리센츠 글 댓글 2, stats posts 540 · verified 509 · 댓글 1,139 · 표 근거 285.
+    # 은마: 인건비 세부 급여·상여금 칸(커밋된 관리비 캐시). 은마 10월분 장충금은 12/21에도 미공개(캐시 되돌림).
+    # 헬리오·그라시움은 건너뛴다 — 이번 달 매매·전월세·상가·관리비(헬리오는 장충금까지) 축을 썼고, 스냅숏으로 본 후보(갱신요구권 '사용' 몫 헬리오 51.9%·그라시움 58.4%로
+    # 구 안 19곳·14곳 중 9번째·5번째, 매매 해제율도 구 평균 근처)는 두드러지지 않는다
+    return dict(posts=[_eunma_pay_1221()])
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
