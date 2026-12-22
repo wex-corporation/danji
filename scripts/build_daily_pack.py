@@ -5391,6 +5391,83 @@ def d1221(today):
     # 구 안 19곳·14곳 중 9번째·5번째, 매매 해제율도 구 평균 근처)는 두드러지지 않는다
     return dict(posts=[_eunma_pay_1221()])
 
+
+REPAIR_SRC_1222 = {"label": "국토교통부 공동주택관리비(장기수선충당금) 정보서비스 (확인 2026. 12. 7.~12. 22.)",
+                   "url": "https://www.data.go.kr/data/15059160/openapi.do", "publisher": "국토교통부"}
+
+
+def _mapo_repair_oct_1222():
+    """12/22 마래푸 — 장충금 10월분(12/22 조회, 앞 21달은 11/11 조회와 같은 값). 부과 5,226만 1,020원(22달 같음) · 사용 149만 1,150원 ·
+    잔액 14억 1,128만 → 14억 6,219만원(+5,091만원, 22달 중 가장 많은 잔액). 사용액은 7월분 1억 396만 → 8월분 3,850만 → 9월분 809만 → 10월분 149만원으로 석 달 내리 줄었다.
+    22달 중 0원인 달 다섯, 0원이 아닌 달 가운데 10월분보다 작은 달은 2025년 11월분 하나. 계산 잔액보다 14만 5,353원 많다(11/20 글의 '15만~248만원씩' 흐름).
+    11/20 마래푸 장충금 글(4월분 잔액 한 칸)은 11월 — 이번 달 마래푸 첫 장충금 축. 다음 공사 시점은 장기수선계획이 없어 모른다. 쌓인 돈을 좋게·나쁘게 읽지 않게 팬 댓글은 달지 않는다"""
+    d = repairs("mapo-raemian-prugio")
+    m = d["months"]
+    yms = sorted(m)
+    assert len(yms) == 22 and yms[0] == "202501" and yms[-1] == "202610" and all(v["complete"] for v in m.values())
+    assert d["fetched_at"][:10] == "2026-12-22" and d["household_count"] == 3885
+    lv = m["202610"]["levy"]
+    assert {v["levy"] for v in m.values()} == {lv} and won(lv) == "5,226만 1,020원"
+    U = {k: m[k]["use"] for k in yms}
+    u7, u8, u9, u = U["202607"], U["202608"], U["202609"], U["202610"]
+    assert u7 > u8 > u9 > u and U["202606"] == 0
+    assert (man(u7), man(u8), man(u9), won(u)) == ("1억 396만원", "3,850만원", "809만원", "149만 1,150원")
+    zero = [k for k in yms if U[k] == 0]
+    assert zero == ["202504", "202506", "202510", "202603", "202606"]
+    smaller = [k for k in yms if 0 < U[k] < u]
+    assert smaller == ["202511"] and won(U["202511"]) == "125만 2,570원"
+    assert u / lv < 0.03
+    b9, b10 = m["202609"]["balance"], m["202610"]["balance"]
+    assert b10 == max(v["balance"] for v in m.values())
+    assert (man(b9), man(b10), man(b10 - b9)) == ("14억 1,128만원", "14억 6,219만원", "5,091만원")
+    calc = b9 + lv - u
+    gap = b10 - calc
+    assert (man(calc), won(gap)) == ("14억 6,205만원", "14만 5,353원")
+    hh = d["household_count"]
+    per_hh = b10 // hh
+    assert per_hh == 376369
+    O = {s: repairs(s) for s in ("ricents", "helio-city", "godeok-gracium", "one-bailey")}
+    assert all(O[s]["months"]["202610"]["complete"] and O[s]["fetched_at"][:10] in ("2026-12-07", "2026-12-08") for s in O)
+    OU = {s: O[s]["months"]["202610"]["use"] for s in O}
+    assert (man(OU["ricents"]), man(OU["helio-city"]), man(OU["godeok-gracium"]), OU["one-bailey"]) == ("9억 1,658만원", "666만원", "634만원", 0)
+    assert "202610" not in repairs("eunma")["months"]
+    return dict(ext="daily-2026-12-22-mapo-repair-oct", series="repair-oct-quiet", slot="11:47", home="mapo-raemian-prugio",
+                persona="wb-persona-repair-ledger", category="생활", topic="repair-reserve", verification="verified",
+                sources=[REPAIR_SRC_1222],
+                title="나간 돈 149만원, 마래푸 장충금 잔액 14억 6,219만원",
+                body=[
+                    f"10월분 장기수선충당금 자료가 마포래미안푸르지오에도 올라왔어요. 들어온 돈은 {won(lv)}입니다. 2025년 1월분부터 22달 내내 같은 금액이에요.",
+                    f"나간 돈은 {won(u)}입니다. 7월분 {man(u7)}, 8월분 {man(u8)}, 9월분 {man(u9)}에서 석 달 내리 줄어든 끝이에요. "
+                    "22달 가운데 0원인 달이 다섯 번 있었고, 0원이 아닌 달 중 10월분보다 작았던 건 한 번뿐이네요.",
+                    f"남은 돈은 {man(b10)}입니다. 9월분 {man(b9)}보다 {man(b10 - b9)} 늘었고, 22달 가운데 가장 많은 잔액이에요. "
+                    f"{hh:,}세대로 똑같이 나눈다고 치면 한 집에 {won(per_hh)}꼴입니다.",
+                    f"계산과도 거의 맞아요. 9월분 잔액에 들어온 돈을 더하고 나간 돈을 빼면 {man(calc)}이고, 공개된 잔액은 그보다 {won(gap)} 많습니다.",
+                    f"제 생각은 이래요. 7월분에 {man(u7)}이 나간 뒤로 나간 돈이 달마다 줄었고, 10월분엔 들어온 돈의 3%도 안 됐어요. "
+                    "그사이 걷은 돈이 거의 그대로 쌓인 셈이죠. 다음 큰 공사가 언제 잡혀 있는지는 장기수선계획을 봐야 하는데, 그 계획은 이 자료에 없네요.",
+                    "올여름 마포래미안푸르지오에서 1억원 넘는 수선 공사가 있었나요?",
+                ],
+                source_note=("국토교통부 장기수선충당금 OpenAPI(공공데이터포털 15059160) 월부과액·월사용액·충당금잔액 · 마포래미안푸르지오 2025년 1월분~2026년 10월분"
+                             "(10월분 2026. 12. 22. 조회, 앞 21달은 11. 11. 조회와 같은 값) · 다른 네 단지 10월분 12. 7.~12. 8. 조회 · 은마 10월분은 12. 21. 조회 때 미공개 · "
+                             "한 집 금액은 K-apt 세대수 3,885세대로 똑같이 나눈 가정 · 사용액은 합계만 있고 용처 칸은 없음"),
+                unknowns=[f"7월분에 나간 {man(u7)}이 어떤 수선에 쓰였는지는 이 자료에 나오지 않는다",
+                          f"공개된 잔액이 계산보다 {won(gap)} 많은 까닭은 자료에 적혀 있지 않다"],
+                comments=[
+                    ("wb-persona-num-compare", f"같은 10월분 사용액을 나란히 두면 리센츠 {man(OU['ricents'])}, 헬리오시티 {man(OU['helio-city'])}, "
+                     f"고덕그라시움 {man(OU['godeok-gracium'])}, 마포래미안푸르지오 {man(u)}, 원베일리 0원입니다. 은마 10월분은 12월 21일 조회 때까지 공개되지 않았고요.", "다섯 단지"),
+                    ("wb-persona-past-cycle", f"1년 전 같은 10월분 사용액은 0원이었습니다. 그다음 달인 2025년 11월분이 {won(U['202511'])}으로, "
+                     "22달 중 0원이 아닌 달 가운데 가장 작았었습니다.", "1년 전"),
+                ])
+
+
+@day("2026-12-22")
+def d1222(today):
+    # 짝수 날·화요일. 09:23 preflight 3 — data.go.kr 5번 중 3번, 스냅숏 '쓸 수 있음'(12/21 밤 미리 받기 21:47 196개 중 55 + 23:33 재시도 141개 중 34로 둘 다 40분 한도).
+    # 사람 반응 5건 전부 답함·새 반응 0, 여섯 단지 그날 글 0(서버 스레드 0), 12/21 은마 글 댓글 2, stats posts 541 · verified 510 · 댓글 1,141 · 표 근거 285.
+    # 마래푸: 장충금 10월분이 12/22 조회에서 처음 받혔다(complete) — 이번 달 마래푸 첫 장충금 축(11/20 글은 11월).
+    # 리센츠·원베일리는 건너뛴다 — 리센츠는 이번 달 매매·전월세·상가·장충금·관리비를 썼고, 원베일리 10월분 장충금은 사용 0원(27달째, 11/14 글과 같은 이야기),
+    # 복리후생비 0원 후보는 1월로 넘겨 두었다
+    return dict(posts=[_mapo_repair_oct_1222()])
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
