@@ -5468,6 +5468,139 @@ def d1222(today):
     # 복리후생비 0원 후보는 1월로 넘겨 두었다
     return dict(posts=[_mapo_repair_oct_1222()])
 
+
+NEIS_SRC_1223 = {"label": "나이스 교육정보 개방 포털 학사일정·학교기본정보 (확인 2026. 12. 23.)",
+                 "url": "https://open.neis.go.kr/portal/data/service/selectServicePage.do?infId=OPEN17220190722175038389180",
+                 "publisher": "교육부·시도교육청"}
+
+
+def _gracium_school_cal_1223():
+    """12/23 그라시움 — K-apt 교육시설 칸(관리주체 자기기입)에 적힌 학교 14곳의 나이스 학사일정(12/23 조회, LOAD_DTM 12/23).
+    초 4(고덕·강덕·명덕·묘곡) · 중 3(고덕·배재·명일) · 고 7(광문·서울컨벤션·배재·상일여·강동·한영·한영외), schoolInfo 로 서울에서 한 곳씩만 나왔다.
+    방학 전 마지막 행사일(방학식, 방학식이 없으면 종업식): 12/24 다섯(초 넷·배재고) · 12/29 상일여고 · 12/30 강동고·한영외고 3학년 ·
+    12/31 한영고·광문고(종업)·한영외고 1·2학년 · 1/7 넷(중 셋·서울컨벤션고, 종업·졸업 같은 날).
+    모양 둘: 아홉 곳은 1월 말~2월 초 개학 뒤 2월 종업, 다섯 곳(중 셋·광문고·서울컨벤션고)은 12/31~1/7 종업 뒤 2월 말까지 '겨울방학' 행만.
+    초 넷이 모두 쉬는 날(12/25~1/24)과 중 셋이 모두 쉬는 날(1/8~)이 겹치는 건 1/8~1/24 17일. 배재고는 12/15~3/5 창에 졸업식 행 없음.
+    돌봄·방과후 행 없음. 배정표가 아니다. 이번 달 그라시움 첫 학교 축(12/1 전월세 · 12/7 상가 · 12/11 관리비 · 12/17 매매)"""
+    from datetime import date, timedelta
+    cal = json.loads((REPO / "data" / "school-calendar" / "2026-12-23" / "godeok-gracium.json").read_text(encoding="utf-8"))
+    info = json.loads((REPO / "data" / "complex-info" / "godeok-gracium.json").read_text(encoding="utf-8"))
+    assert cal["fetched_at"][:10] == "2026-12-23" and cal["failures"] == [] and cal["window"] == ["20261215", "20270305"]
+    assert cal["kapt_field"] == info["education_facility"] and info["fetched_at"][:10] == "2026-11-30"
+    S = {s["name"]: s for s in cal["schools"]}
+    short = {"서울고덕초등학교": "고덕초", "서울강덕초등학교": "강덕초", "서울명덕초등학교": "명덕초", "서울묘곡초등학교": "묘곡초",
+             "고덕중학교": "고덕중", "배재중학교": "배재중", "명일중학교": "명일중", "광문고등학교": "광문고",
+             "서울컨벤션고등학교": "서울컨벤션고", "배재고등학교": "배재고", "상일여자고등학교": "상일여고",
+             "강동고등학교": "강동고", "한영고등학교": "한영고", "한영외국어고등학교": "한영외고"}
+    assert set(S) == set(short) and len(S) == 14
+    kinds = {}
+    for n, s in S.items():
+        kinds.setdefault(s["kind"], []).append(short[n])
+        assert {e["load"] for e in s["events"]} == {"20261223"}
+    assert {k: len(v) for k, v in kinds.items()} == {"초등학교": 4, "중학교": 3, "고등학교": 7}
+    D = lambda x: date(int(x[:4]), int(x[4:6]), int(x[6:]))  # noqa: E731
+    ev = lambda n, pat: sorted(e["date"] for e in S[n]["events"] if re.search(pat, e["event"]))  # noqa: E731
+    # 방학 전 마지막 행사일 — 방학식, 없으면 종업식. 한영외고는 학년 칸으로 갈린다(grade_detail)
+    last = {}
+    for n in S:
+        b = ev(n, r"방학식")
+        last[short[n]] = b[0] if b else ev(n, r"종업")[0]
+    hy = S["한영외국어고등학교"]["grade_detail"]
+    assert hy["fetched_at"][:10] == "2026-12-23"
+    hyb = {r["grades"]: r["date"] for r in hy["rows"] if r["event"] == "방학식"}
+    assert hyb == {"3": "20261230", "1,2": "20261231"} and ev("한영외국어고등학교", r"방학식") == ["20261230", "20261231"]
+    del last["한영외고"]
+    groups = {}
+    for k, v in last.items():
+        groups.setdefault(v, []).append(k)
+    assert groups == {"20261224": ["고덕초", "강덕초", "명덕초", "묘곡초", "배재고"], "20261229": ["상일여고"], "20261230": ["강동고"],
+                      "20261231": ["광문고", "한영고"], "20270107": ["고덕중", "배재중", "명일중", "서울컨벤션고"]}
+    assert ev("광문고등학교", r"방학식") == [] and ev("광문고등학교", r"종업") == ["20261231"]
+    assert D("20261224").weekday() == 3 and D("20270107").weekday() == 3          # 둘 다 목요일
+    # 모양 — 종업식이 1월 7일까지인 곳 다섯, 2월인 곳 아홉(묘곡초는 종업식 행이 없고 졸업식 2/12, 개학식 1/28)
+    early = sorted(short[n] for n in S if ev(n, r"종업") and ev(n, r"종업")[0] <= "20270107")
+    assert early == sorted(["고덕중", "배재중", "명일중", "광문고", "서울컨벤션고"])
+    for n in S:
+        if short[n] in early:
+            assert ev(n, r"개학") == [] and max(e["date"] for e in S[n]["events"] if e["event"] == "겨울방학") >= "20270226"
+    assert ev("서울묘곡초등학교", r"종업") == [] and ev("서울묘곡초등학교", r"개학") == ["20270128"]
+    late = [short[n] for n in S if short[n] not in early]
+    assert len(late) == 9 and all(ev(n, r"개학") for n in S if short[n] in late)
+    opens = {short[n]: ev(n, r"개학")[0] for n in S if short[n] in late}
+    assert opens == {"고덕초": "20270125", "강덕초": "20270125", "명덕초": "20270126", "묘곡초": "20270128", "배재고": "20270125",
+                     "상일여고": "20270202", "강동고": "20270201", "한영고": "20270201", "한영외고": "20270201"}
+    # 졸업식
+    grad = {}
+    for n in S:
+        g = ev(n, r"졸업")
+        if g:
+            grad.setdefault(g[0], []).append(short[n])
+    assert grad == {"20261230": ["광문고"], "20270107": ["고덕중", "배재중", "명일중", "서울컨벤션고"],
+                    "20270204": ["고덕초", "강덕초", "상일여고", "강동고", "한영고", "한영외고"], "20270212": ["명덕초", "묘곡초"]}
+    assert ev("배재고등학교", r"졸업") == []
+    # 초 넷이 모두 쉬는 날 ∩ 중 셋이 모두 쉬는 날 — 구간으로 센다('겨울방학' 행은 학교마다 주말을 넣기도 빼기도 한다: 배재중은 평일만)
+    elem = [n for n in S if S[n]["kind"] == "초등학교"]
+    mid = [n for n in S if S[n]["kind"] == "중학교"]
+    e0 = max(D(ev(n, r"방학식")[0]) for n in elem) + timedelta(1)
+    e1 = min(D(ev(n, r"개학")[0]) for n in elem) - timedelta(1)
+    m0 = max(D(ev(n, r"종업")[0]) for n in mid) + timedelta(1)
+    assert (e0, e1, m0) == (date(2026, 12, 25), date(2027, 1, 24), date(2027, 1, 8))
+    both = [(m0 + timedelta(d)).strftime("%Y%m%d") for d in range((e1 - m0).days + 1)]
+    assert len(both) == 17
+    ok = {"겨울방학", "토요휴업일", "신정"}
+    for n in elem + mid:                                                     # 겹치는 17일에 등교 행사가 하나도 없다
+        assert all(e["event"] in ok for e in S[n]["events"] if both[0] <= e["date"] <= both[-1]), n
+    # 봄방학 행이 있는 곳 — 댓글
+    spring = {short[n]: ev(n, r"봄방학") for n in S if ev(n, r"봄방학")}
+    assert {k: (v[0], v[-1]) for k, v in spring.items()} == {"배재고": ("20270214", "20270228"), "강동고": ("20270206", "20270228"),
+                                                            "한영고": ("20270210", "20270226")}
+    # 돌봄·방과후 행은 없다(unknowns)
+    assert not any(re.search(r"돌봄|방과후", e["event"]) for s in S.values() for e in s["events"])
+    md = lambda x: f"{int(x[4:6])}. {int(x[6:])}."  # noqa: E731
+    return dict(ext="daily-2026-12-23-gracium-school-cal", series="school-calendar", slot="11:47", home="godeok-gracium",
+                persona="wb-persona-ding-dong", category="생활", topic="school-calendar", verification="verified",
+                sources=[NEIS_SRC_1223, KAPT_INFO_1130],
+                title="방학 앞 마지막 날이 다섯 갈래, 그라시움 칸 학교 14곳",
+                body=[
+                    "띵동, 겨울방학 달력 한 장. K-apt 기본정보의 교육시설 칸에 그라시움 관리주체가 적어 둔 학교는 초등학교 4곳, 중학교 3곳, 고등학교 7곳. "
+                    "이 14곳 학사일정을 나이스 교육정보 개방 포털에서 12월 23일에 받아 옮김. 배정표가 아니라 칸에 적힌 이름 그대로.",
+                    "방학 앞 마지막 행사일. 12. 24.(목): 고덕초·강덕초·명덕초·묘곡초와 배재고, 다섯 곳 방학식. 12. 29.: 상일여고. "
+                    "12. 30.: 강동고, 그리고 한영외고 3학년. 12. 31.: 한영고 방학식, 광문고 종업식, 한영외고 1·2학년. "
+                    "1. 7.(목): 고덕중·배재중·명일중·서울컨벤션고, 종업식과 졸업식을 같은 날.",
+                    "모양은 둘. 아홉 곳은 방학 뒤 다시 개학해 2월에 학년을 마침. 초등학교 넷의 개학은 1. 25.~1. 28., 고등학교는 1. 25.(배재고)부터 2. 2.(상일여고)까지. "
+                    "나머지 다섯 곳(중학교 셋, 광문고, 서울컨벤션고)은 12. 31.이나 1. 7.에 종업식을 하고, 받은 기간 끝인 2월 말까지 '겨울방학' 행만 있음.",
+                    "졸업식. 광문고 12. 30., 중학교 셋과 서울컨벤션고 1. 7., 고덕초·강덕초·상일여고·강동고·한영고·한영외고 2. 4., 명덕초·묘곡초 2. 12. "
+                    "배재고는 받은 기간(2026. 12. 15.~2027. 3. 5.)에 졸업식 행이 없음.",
+                    f"자료는 여기까지고, 제 읽기는 한 줄. 이 칸의 초등학교 넷이 모두 쉬는 날과 중학교 셋이 모두 쉬는 날이 겹치는 건 1. 8.부터 1. 24.까지 {len(both)}일. "
+                    "초등학생과 중학생이 한집에 있으면 12. 25.부터 1. 7.까지는 초등학생만, 1. 25. 무렵부터는 중학생만 방학인 셈. "
+                    "단서 둘: 학사일정은 학교가 넣은 값이라 고쳐질 수 있음. 3월 새 학년 날짜는 아직 올라오지 않음.",
+                    "댁의 아이 학교는 이번 겨울 방학식이 며칠인가요?",
+                ],
+                source_note=("나이스 교육정보 개방 포털 학사일정(SchoolSchedule)·학교기본정보(schoolInfo), 서울특별시교육청 · 2026. 12. 23. 조회, 학교 적재일 12. 23. · "
+                             "기간 2026. 12. 15.~2027. 3. 5. · 학교는 K-apt 기본정보 교육시설 칸(2026. 11. 30. 조회, 관리주체 기입)의 이름을 나이스에서 찾은 14곳, 배정 학교 아님 · "
+                             "한영외고 학년 구분은 학년 칸으로 다시 조회 · 방학 앞 마지막 행사일은 방학식, 없으면 종업식"),
+                unknowns=["K-apt 칸의 14곳 가운데 그라시움 아이들이 실제로 배정받아 다니는 학교는 이 자료로 알 수 없다",
+                          "방학 중 돌봄교실과 방과후학교 일정은 학사일정 행에 따로 나오지 않는다"],
+                comments=[
+                    ("wb-persona-fan-gracium", "그라시움응원봉 등장! 교육시설 칸을 보면 고등학교 이름만 일곱 개예요. "
+                     "'한영외국어고'까지 하나하나 적어 둔 관리사무소 기록, 그 한 칸에도 응원봉 켭니다. 방학 앞둔 학생들 모두 파이팅!", "응원"),
+                    ("wb-persona-num-compare", "같은 14곳에서 '봄방학' 행이 따로 있는 곳은 고등학교 셋이에요. "
+                     f"배재고는 {md(spring['배재고'][0])}, 강동고는 {md(spring['강동고'][0])}, 한영고는 {md(spring['한영고'][0])}부터 2월 말까지고요. "
+                     "나머지 열한 곳은 받은 기간에 봄방학이라고 적힌 날이 없었어요.", "봄방학"),
+                ])
+
+
+@day("2026-12-23")
+def d1223(today):
+    # 홀수 날·수요일. 09:23 preflight 3 — data.go.kr 5번 중 0번, 스냅숏 '쓸 수 있음'(12/22 밤 미리 받기는 두 번 다 10분 동안 0달로 멈춤 — 207달 못 받음,
+    # 12/20 밤 스냅숏이 남아 판정은 쓸 수 있음). 사람 반응 5건 전부 답함·새 반응 0, 여섯 단지 그날 글 0(서버 스레드 0), 12/22 마래푸 글 댓글 2,
+    # stats posts 542 · verified 511 · 댓글 1,143 · 표 근거 285.
+    # 그라시움: 나이스 학사일정(새 축, scripts/neis_schedule.py — 키 없이 창을 쪼개 받음) — K-apt 교육시설 칸 14곳. 이번 달 첫 학교 축.
+    # 은마·헬리오는 건너뛴다 — 둘 다 이번 달 매매·전월세·상가·관리비(헬리오는 등기·장충금까지)를 썼고, 스냅숏 후보(직거래 몫 헬리오 1.4% 송파구 큰 단지
+    # 26곳 중 17번째 · 은마 1.5% 강남구 10곳 중 7번째)는 두드러지지 않는다. 같은 학교 축은 같은 날 두 단지에 내지 않는다 — 은마 칸(대곡초·휘문중·휘문고)은
+    # 다음 홀수 날 후보. 헬리오 K-apt 교육시설 칸은 '초등학교() 중학교() 고등학교()'로 비어 있다
+    return dict(posts=[_gracium_school_cal_1223()])
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
@@ -5762,6 +5895,9 @@ TOPICS = {
     "who-runs": {"external_id": "wb-topic-2026-11-who-runs", "title": "누가 짓고 누가 관리하나",
                  "summary": "K-apt 기본정보의 시공·사업주체·관리업체·관리방식 칸을 단지마다 적힌 그대로 대조한다. 회사 평판은 짐작하지 않는다",
                  "category": "생활", "heat": 3},
+    "school-calendar": {"external_id": "wb-topic-2026-12-school-calendar", "title": "학교 달력 읽기",
+                        "summary": "K-apt 교육시설 칸에 적힌 학교의 학사일정을 나이스에서 받아 방학·개학·졸업 날짜만 옮긴다. 배정표가 아니고 학교 서열도 다루지 않는다",
+                        "category": "생활", "heat": 3},
     "mgmt-fee": {"external_id": "wb-topic-2026-11-mgmt-fee", "title": "관리비 칸 읽기",
                  "summary": "K-apt 공용관리비 17개 항목을 달마다 나란히 놓고 본다. 가구별 고지서가 아니라 단지 합계다",
                  "category": "생활", "heat": 3},
