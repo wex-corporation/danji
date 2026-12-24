@@ -105,8 +105,14 @@ SUFFIX = {"초등학교": "초등학교", "중학교": "중학교", "고등학�
 def normalize(kind, part):
     """K-apt 칸의 줄임 이름 → 나이스 검색 이름. 짐작이 들어가는 곳이라 규칙을 좁게 둔다."""
     n = part.replace(" ", "")
+    if n.endswith("초등하교"):                           # 원베일리 칸의 오타 '계성초등하교'(12/24) — 결과 파일에 kapt 원문이 남는다
+        n = n[:-2] + "학교"
     if n.endswith(kind) or n.endswith("여자고등학교") or n.endswith("외국어고등학교"):
         return n
+    if kind == "초등학교" and n.endswith("초"):          # '아현초' → '아현초등학교'
+        return n + "등학교"
+    if kind == "중학교" and n.endswith("중"):
+        return n + "학교"
     if kind == "고등학교" and n.endswith("고"):          # '강동고' → '강동고등학교'
         return n[:-1] + "고등학교"
     if kind == "고등학교" and n.endswith("여자"):        # '상일여자' → '상일여자고등학교'

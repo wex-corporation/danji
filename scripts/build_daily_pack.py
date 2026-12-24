@@ -5601,6 +5601,93 @@ def d1223(today):
     # 다음 홀수 날 후보. 헬리오 K-apt 교육시설 칸은 '초등학교() 중학교() 고등학교()'로 비어 있다
     return dict(posts=[_gracium_school_cal_1223()])
 
+
+def _mapo_school_cal_1224():
+    """12/24 마래푸 — K-apt 교육시설 칸 '초등학교(아현초, 한서초) 고등학교(한세 사이버 고등학교)'의 나이스 학사일정(12/24 조회, 학교 적재일 12/24).
+    아현초: 12. 24. 겨울방학식 · '겨울방학' 12. 25.~1. 24.(개학식 행은 없음) · 2. 4. 종업식(1~5)·졸업식(6) · 2. 5.부터 '학년말 방학'.
+    한서초: 1. 8.(금) 종업식(1~6)·졸업식(6) · '겨울방학' 1. 11.~2. 26. 방학 첫날 12. 25. 대 1. 9. — 보름 차이.
+    둘 다 쉬는 날 1. 9.~1. 24. 16일, 그리고 2. 5. 뒤. '한세 사이버 고등학교'는 schoolInfo 에서 서울 0곳이라 넣지 않았다(이름을 짐작하지 않는다).
+    같은 방법으로 받은 그라시움 칸 초 넷(12/23)·원베일리 칸 계성초(12/24)는 모두 12. 24. 방학식 — 숫자비교표 댓글.
+    개교일 아현초 1925-04-02 · 한서초 1945-11-01(schoolInfo). 홍보 계정 — 학교 이름·일정·개교연도 같은 사실만. 이번 달 마래푸 첫 학교 축"""
+    from datetime import date, timedelta
+    cal = json.loads((REPO / "data" / "school-calendar" / "2026-12-24" / "mapo-raemian-prugio.json").read_text(encoding="utf-8"))
+    info = json.loads((REPO / "data" / "complex-info" / "mapo-raemian-prugio.json").read_text(encoding="utf-8"))
+    assert cal["fetched_at"][:10] == "2026-12-24" and cal["kapt_field"] == info["education_facility"] == "초등학교(아현초, 한서초) 고등학교(한세 사이버 고등학교)"
+    assert [f["kapt"] for f in cal["failures"]] == ["한세 사이버 고등학교"] and "0곳" in cal["failures"][0]["error"]
+    S = {s["name"]: s for s in cal["schools"]}
+    assert set(S) == {"서울아현초등학교", "서울한서초등학교"} and all(s["kind"] == "초등학교" for s in S.values())
+    assert all({e["load"] for e in s["events"]} == {"20261224"} for s in S.values())
+    assert not any(re.search(r"돌봄|방과후", e["event"]) for s in S.values() for e in s["events"])
+    A, H = S["서울아현초등학교"], S["서울한서초등학교"]
+    ev = lambda s, pat: sorted({e["date"] for e in s["events"] if re.search(pat, e["event"])})  # noqa: E731
+    D = lambda x: date(int(x[:4]), int(x[4:6]), int(x[6:]))  # noqa: E731
+    assert ev(A, r"방학식") == ["20261224"] and ev(A, r"개학") == [] and ev(A, r"종업") == ev(A, r"졸업") == ["20270204"]
+    ab = sorted(e["date"] for e in A["events"] if e["event"] == "겨울방학")
+    assert (ab[0], ab[-1], len(ab)) == ("20261225", "20270124", 31)
+    assert min(e["date"] for e in A["events"] if e["event"] == "학년말 방학") == "20270205"
+    assert ev(H, r"방학식") == [] and ev(H, r"개학") == [] and ev(H, r"종업") == ev(H, r"졸업") == ["20270108"]
+    hb = sorted(e["date"] for e in H["events"] if e["event"] == "겨울방학")
+    assert (hb[0], hb[-1]) == ("20270111", "20270226")
+    # 한서초 1. 8. 뒤 첫 등교일 아닌 날 = 1. 9.(토). 1. 9.~1. 10.은 토요휴업일·일요일, 1. 11.부터 '겨울방학' 행
+    assert D("20261224").weekday() == 3 and D("20270108").weekday() == 4 and D("20270109").weekday() == 5
+    a0, h0 = D("20261225"), D("20270109")
+    assert (h0 - a0).days == 15                                              # 보름
+    both = (D("20270124") - h0).days + 1
+    assert both == 16
+    for s in (A, H):                                                          # 1. 9.~1. 24.에 등교 행사 행이 없다
+        assert all(e["event"] in {"겨울방학", "토요휴업일", "신정"} for e in s["events"] if "20270109" <= e["date"] <= "20270124")
+    ag = {e["grades"] for e in A["events"] if e["date"] == "20270204"}
+    assert ag == {"1,2,3,4,5", "6"} and {e["grades"] for e in H["events"] if e["date"] == "20270108"} == {"6", "1,2,3,4,5,6"}
+    assert (A["founded"], H["founded"]) == ("19250402", "19451101")
+    # 같은 방법으로 받은 다른 칸 초등학교(숫자비교표 댓글)
+    gr = json.loads((REPO / "data" / "school-calendar" / "2026-12-23" / "godeok-gracium.json").read_text(encoding="utf-8"))
+    ob = json.loads((REPO / "data" / "school-calendar" / "2026-12-24" / "one-bailey.json").read_text(encoding="utf-8"))
+    others = [s for s in gr["schools"] + ob["schools"] if s["kind"] == "초등학교"]
+    assert len(others) == 5 and all(ev(s, r"방학식") == ["20261224"] for s in others)
+    return dict(ext="daily-2026-12-24-mapo-school-cal", series="school-calendar", slot="11:43", home="mapo-raemian-prugio",
+                persona="adv-mapo-raemian-prugio-life", category="생활", topic="school-calendar", verification="verified",
+                sources=[NEIS_SRC_1224, KAPT_INFO_1130],
+                title="마래푸 칸 초등학교 둘, 방학 시작이 보름 차이",
+                body=[
+                    "K-apt 기본정보의 교육시설 칸에 마포래미안푸르지오 관리주체가 적어 둔 초등학교는 아현초와 한서초, 두 곳이에요. "
+                    "두 학교의 겨울 학사일정을 나이스 교육정보 개방 포털에서 12월 24일에 받아 봤습니다. 칸에 적힌 이름일 뿐 배정표는 아니에요.",
+                    "아현초는 12. 24.(목)이 겨울방학식이에요. 겨울방학이라고 적힌 날은 12. 25.부터 1. 24.까지이고, "
+                    "학년을 마치는 종업식과 6학년 졸업식은 2. 4.에 함께 있습니다. 2. 5.부터는 '학년말 방학'으로 적혀 있고요.",
+                    "한서초는 모양이 달라요. 방학식 없이 1. 8.(금)에 종업식과 졸업식을 한꺼번에 하고, 그다음 주 월요일 1. 11.부터 2월 말까지 겨울방학이 이어집니다. "
+                    "그래서 방학 첫날만 놓고 보면 아현초 12. 25., 한서초 1. 9.로 15일, 보름이 벌어져요.",
+                    f"사실은 여기까지예요. 제 생각은 이렇습니다. 같은 칸에 나란히 적힌 두 학교인데 한 곳은 겨울방학 뒤 돌아와 2월 초에 학년을 닫고, "
+                    f"다른 한 곳은 1월 둘째 주에 학년을 닫고 쭉 쉽니다. 두 학교가 함께 쉬는 날은 1. 9.부터 1. 24.까지 {both}일, 그리고 2. 5. 뒤예요. "
+                    "고등학교 칸의 '한세 사이버 고등학교'는 나이스 학교 목록에서 같은 이름이 나오지 않아 이번에 넣지 않았습니다. 학사일정은 학교가 올린 값이라 바뀔 수도 있어요.",
+                    "마래푸 아이들은 아현초와 한서초 중 어느 쪽으로 더 많이 다니나요?",
+                ],
+                source_note=("나이스 교육정보 개방 포털 학사일정(SchoolSchedule)·학교기본정보(schoolInfo), 서울특별시교육청 · 2026. 12. 24. 조회, 학교 적재일 12. 24. · "
+                             "기간 2026. 12. 15.~2027. 3. 5. · 학교는 K-apt 기본정보 교육시설 칸(2026. 11. 30. 조회, 관리주체 기입)의 이름, 배정 학교 아님 · "
+                             "'한세 사이버 고등학교'는 나이스 서울 학교 목록에서 같은 이름을 찾지 못해 뺌 · 방학 첫날은 마지막 행사일 다음 날"),
+                unknowns=["1~4단지마다 아이들이 아현초와 한서초 가운데 어디로 배정되는지는 이 자료로 알 수 없다",
+                          "두 학교의 방학 중 돌봄교실 운영 날짜는 학사일정에 따로 적혀 있지 않다"],
+                comments=[
+                    ("wb-persona-fan-mapo", "자랑 하나 더 얹을게요! 나이스 학교 정보에 아현초 개교일이 1925년 4월 2일로 적혀 있어요. "
+                     "한서초는 1945년 11월 1일이고요. 교육시설 칸에 적힌 두 이름 모두 오래된 학교라는 것, 괜히 마음이 든든해집니다.", "개교일"),
+                    ("wb-persona-num-compare", "같은 방법으로 받은 다른 칸 초등학교 다섯 곳(그라시움 칸 넷, 원베일리 칸 계성초)은 모두 12. 24.에 방학식이 있었어요. "
+                     "지금까지 받은 초등학교 일곱 곳 가운데 1월에 종업식을 하는 곳은 한서초 하나입니다.", "다른 칸"),
+                ])
+
+
+NEIS_SRC_1224 = {"label": "나이스 교육정보 개방 포털 학사일정·학교기본정보 (확인 2026. 12. 24.)",
+                 "url": "https://open.neis.go.kr/portal/data/service/selectServicePage.do?infId=OPEN17220190722175038389180",
+                 "publisher": "교육부·시도교육청"}
+
+
+@day("2026-12-24")
+def d1224(today):
+    # 짝수 날·목요일. 09:23 preflight 3 — data.go.kr 5번 중 0번, reb.or.kr 도 접속 끊김(15:41 장부 회차에 걸린다), 스냅숏 '쓸 수 있음'
+    # (12/23 밤 미리 받기는 21:47·23:03 두 번 다 10분 동안 0달로 멈춤 — 193달 못 받음, 12/21 밤 스냅숏이 남아 판정은 쓸 수 있음).
+    # 사람 반응 5건 전부 답함·새 반응 0, 여섯 단지 그날 글 0(서버 스레드 0), 12/23 그라시움 글 댓글 2, stats posts 543 · verified 512 · 댓글 1,145 · 표 근거 285.
+    # 마래푸: 나이스 학사일정 — 교육시설 칸 초등학교 둘의 방학 모양이 다르다. 이번 달 첫 학교 축. neis_schedule.py 에 줄임 이름('아현초'·'신반포중')과
+    # 원베일리 칸 오타('계성초등하교') 규칙을 더했다. 원베일리 칸(계성초·신반포중)도 받아 두었다 — 같은 학교 축은 같은 날 두 단지에 내지 않아 다음 짝수 날 후보.
+    # 리센츠·원베일리는 건너뛴다 — 이번 달 다른 축을 다 썼다(리센츠 K-apt 교육시설 칸은 비어 있다). 15:41 장부 회차가 마래푸가 아닌 단지를 쓰게 한 편만 낸다
+    return dict(posts=[_mapo_school_cal_1224()])
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
