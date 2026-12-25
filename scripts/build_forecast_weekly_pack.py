@@ -354,6 +354,94 @@ def w1119(w, prev, weeks):
                    "하방 시나리오")])
 
 
+@week("2026-11-26")
+def w1126(w, prev, weeks):
+    # 12/25 작성, 11/26 자로 소급 기록(대표님 12/25 "11/26도 소급 기록"). 11/26에는 게시 키가 없어 장부 글을 못 냈다.
+    # 본문은 11/26 발표와 그 발표로 계산한 장부까지만 쓴다 — 11/26 예측의 판정(12/3)·11/30 주 판 마켓 표(11/29)·판 정산은 넣지 않는다
+    # 11/19 예측은 다섯 곳 모두 맞았다. 강동구 11/23 기준 -0.03% — 세 주째 0 아래, 이번 예측에서 처음 여섯 명 모두 내린다
+    rs = {g: R(prev, g) for g in E.DISTRICTS}
+    assert all(rs[g]["consensus_hit"] for g in E.DISTRICTS)
+    rh, rn = B.running(weeks, w["published"])
+    assert (rh, rn) == (72, 80)
+    from build_newagent_pack import releases, series
+    rels = releases(w["published"])
+    ser, W = series(rels)
+    assert len(rels) == 19 and len(W) == 24 and (W[0], W[-1]) == ("6.15", "11.23")
+    S = lambda g, k, x: ser[(g, k, x)]  # noqa: E731
+    # 강동구 매매: 24주 중 0 아래는 마지막 세 주뿐이고 -0.03%가 가장 낮다. 가장 큰 오름은 7/6 기준
+    gs = [S("강동", "sale", x) for x in W]
+    assert [x for x in W if S("강동", "sale", x) < 0] == ["11.9", "11.16", "11.23"]
+    assert gs[-1] == -0.03 == min(gs) and gs.count(-0.03) == 1
+    assert max(gs) == 0.34 and W[gs.index(0.34)] == "7.6" and gs.count(0.34) == 1
+    i19 = W.index("10.19")
+    assert S("강동", "sale", "10.19") == 0.09 and W[i19 + 3] == "11.9"   # +0.09%에서 세 주 만에 0 아래
+    # 9월 네 주(9/7~9/28 기준) +0.20 → +0.11, 10/12 기준 +0.14로 한 번 다시 커졌다. 그 뒤 여섯 주는 한 번도 커지지 않았다
+    sep = [S("강동", "sale", x) for x in ("9.7", "9.14", "9.21", "9.28")]
+    assert sep == [0.20, 0.17, 0.15, 0.11] and S("강동", "sale", "10.12") == 0.14
+    tail = gs[W.index("10.12"):]
+    assert len(tail) == 7 and all(b <= a for a, b in zip(tail, tail[1:]))
+    # 강동구 전세: 24주 내내 0 위
+    gj = [S("강동", "jeonse", x) for x in W]
+    assert all(v > 0 for v in gj) and gj[-1] == 0.09
+    gus = list(rels[-1]["gu"])
+    neg = lambda x: sorted((g for g in gus if S(g, "sale", x) < 0), key=lambda g: S(g, "sale", x))  # noqa: E731
+    assert neg("11.16") == ["송파", "서초", "강남", "성동", "용산", "동작", "강동"]
+    assert set(neg("11.23")) - set(neg("11.16")) == {"광진", "영등포"} and len(neg("11.23")) == 9
+    assert S("광진", "sale", "11.23") == S("영등포", "sale", "11.23") == -0.01
+    assert [x for x in W if S("광진", "sale", x) < 0] == ["11.23"] and [x for x in W if S("영등포", "sale", x) < 0] == ["11.23"]
+    ss = [S("송파", "sale", x) for x in W]
+    assert ss[-1] == -0.50 == min(ss) and ss.count(-0.50) == 1
+    sl = [S("서울", "sale", x) for x in W]
+    assert sl[-1] == 0.01 == min(sl) and sl.count(0.01) == 1
+    # 전세: 11/23 기준 내린 구는 서초 하나
+    assert [g for g in gus if S(g, "jeonse", "11.23") < 0] == ["서초"] and S("서초", "jeonse", "11.23") == -0.02
+    # 장부: 강동구 예측은 8/6~11/12 열다섯 번 내리 오른다(6:0), 11/19 두 명만 내린다(4 보류), 11/26 처음 여섯 명 모두 내린다
+    past = [d for d in weeks if d < w["published"]]
+    gd_hist = [(d, F(weeks[d], "강동")) for d in past]
+    ups = [d for d, f in gd_hist if f["consensus"] == "up"]
+    assert ups == past[:-1] and len(ups) == 15 and all(f["tally"]["up"] == 6 for d, f in gd_hist[:-1])
+    assert gd_hist[-1][0] == "2026-11-19" and gd_hist[-1][1]["tally"] == {"up": 0, "down": 2, "hold": 4}
+    gd = F(w, "강동")
+    assert [v for _, v in gd["inputs"]] == [0.03, -0.01, -0.01, -0.03] and gd["p"] == 0.3
+    assert gd["tally"] == {"up": 0, "down": 6, "hold": 0} and gd["consensus"] == "down"
+    # 11/26까지 판정이 난 예측(11/19 예측까지): 80번 중 여섯 명이 한쪽에 모인 표 76번, 빗나간 8번은 전부 그런 표
+    judged = [F(weeks[d], g) for d in past for g in E.DISTRICTS if R(weeks[d], g) and R(weeks[d], g)["consensus_hit"] is not None]
+    unan = [f for f in judged if max(f["tally"]["up"], f["tally"]["down"]) == 6]
+    miss = [f for f in judged if f["result"]["consensus_hit"] is False]
+    assert len(judged) == rn == 80 and len(unan) == 76 and len(miss) == rn - rh == 8
+    assert all(max(f["tally"]["up"], f["tally"]["down"]) == 6 for f in miss)
+    return dict(
+        home="godeok-gracium",
+        title="강동구 세 주째 내림, 여섯 표가 처음 모두 내린다",
+        lead=(f"강동구 매매가 세 주 연속 0 아래에 있어요. 11월 23일 기준 주 값은 {p(gs[-1])}로, "
+              f"7월 23일 발표부터 이어 붙인 {len(W)}주(6월 15일~11월 23일 기준 주) 가운데 가장 낮습니다."),
+        story=(f"거꾸로 올라가 보면 꼭대기는 7월 6일 기준 {p(max(gs))}였어요. 10월 19일 기준 {p(S('강동', 'sale', '10.19'))}를 지나 "
+               f"세 주 뒤 0 아래로 넘어왔고, 이번 예측의 입력 네 칸은 {ins(w, '강동')}입니다.\n\n"
+               f"서울 25개 구 가운데 매매가 0 아래인 곳은 한 주 사이 두 곳이 늘어 아홉 곳이 됐어요. 광진구와 영등포구가 "
+               f"각각 {p(S('광진', 'sale', '11.23'))}로, 이어 본 {len(W)}주 동안 처음 그 줄에 섰죠. 가장 깊은 곳은 송파구 {p(ss[-1])}({len(W)}주 최대)였고, "
+               f"서울 전체 값 {p(sl[-1])}는 {len(W)}주 가운데 가장 작았습니다.\n\n"
+               f"같은 주 전세는 서초구({p(S('서초', 'jeonse', '11.23'))})를 빼면 내린 구가 없었어요. "
+               f"강동구 전세는 {p(gj[-1])}로, 이어 본 {len(W)}주 내내 0 위를 지켰고요."),
+        reading=("표가 보여 주는 숫자는 여기까지고, 장부에는 이 발표로 처음 생긴 기록이 하나 있어요. "
+                 f"강동구 예측은 8월 6일 발표부터 11월 12일 발표까지 {len(ups)}번 내리 오른다로 모였고, "
+                 "11월 19일 발표에선 입력 네 칸이 플러스 둘·마이너스 둘로 갈려 여섯 명 중 둘만 내린다를 골랐어요. "
+                 f"이번엔 마이너스가 세 칸이라 확률이 {gd['p']}까지 내려왔고, 여섯 명 모두 내린다에 섰습니다. "
+                 "장부가 강동구에서 한목소리로 내린다를 낸 건 이번이 처음이에요. "
+                 "다만 이 지수는 강동구 전체 숫자라 그라시움 한 단지의 값으로 옮길 수 없습니다."),
+        question="강동구 전세는 24주 내내 올랐는데, 고덕동 전세 재계약 분위기도 그런가요?",
+        unknowns=["강동구 지수의 내림이 고덕동 쪽에서 나왔는지 다른 동에서 나왔는지는 구 단위 표로 가를 수 없다",
+                  "강동구 전세 오름이 새 계약에서 나왔는지 갱신 계약에서 나왔는지는 지수만으로 알 수 없다"],
+        comments=[("wb-persona-past-cycle",
+                   f"강동구 매매 칸은 9월 네 주 동안 {p(sep[0])}에서 {p(sep[-1])}까지 작아졌다가 10월 12일 기준 {p(S('강동', 'sale', '10.12'))}로 "
+                   "한 번 다시 커졌었습니다. 그 뒤 여섯 주는 한 번도 커지지 않았습니다. 지난 기록이 다음 주를 정해 주지는 않으니 흐름만 적어 둡니다.",
+                   "지난 장"),
+                  ("wb-persona-myth-check",
+                   "다들 한쪽에 서면 맞을 확률도 높다는 말이 있죠. 이 장부에서 판정이 난 "
+                   f"{len(judged)}번 가운데 {len(unan)}번이 여섯 명 모두 같은 쪽이었고, 빗나간 {len(miss)}번도 전부 그런 표였습니다. "
+                   "여섯 표가 모였다는 건 입력 네 칸이 한쪽으로 기울었다는 기록이지, 적중을 보증하는 표시는 아니에요.",
+                   "통념 점검")])
+
+
 @week("2026-12-03")
 def w1203(w, prev, weeks):
     # 11/26 장부 글은 게시 키가 없어 나가지 않았다(대표님께 소급 여부를 여쭌 상태). 판정 줄은 11/26 예측을 그대로 판정한다.
@@ -758,6 +846,15 @@ def build(pub, ignore_cap, at=None, offline=False, backfill=False):
             raise SystemExit(f"[반려] {msg}")
         print(f"  [한도 초과] {msg} (--ignore-cap)", file=sys.stderr)
 
+    # 출처 칸의 확인일 = 발표 원문을 실제로 받은 날. 소급 기록은 글을 쓰는 날(now)과 다를 수 있다 —
+    # 12/25에 쓴 11/26 자 글은 reb.or.kr 이 끊긴 날이라 원문을 다시 보지 못했고, 11/26에 받은 파일을 썼다
+    fetched = json.loads((REPO / "data" / "reb-weekly" / "releases" / f"{pub}.json").read_text(encoding="utf-8")).get("fetched_at")
+    if backfill:
+        assert fetched, f"{pub} 발표 파일에 fetched_at 이 없다"
+        fy, fm, fd = (int(v) for v in fetched[:10].split("-"))
+        checked = f"{fy}. {fm}. {fd}."
+    else:
+        checked = now.strftime("%Y. %-m. %-d.")
     ext = f"forecast-ledger-{pub}"
     ext_cx = B.CX[x["home"]]
     bundle = {
@@ -772,7 +869,7 @@ def build(pub, ignore_cap, at=None, offline=False, backfill=False):
                                 f"판정: {md(prev['published'])} 예측을 {md(pub)} 발표로 · {E.ENGINE}(마지막 4주 부호, 구별 매매 변동률) · "
                                 "규칙은 8~10월 결과가 나온 뒤 정했다 · 구 단위 지수이며 단지 값이 아닙니다"
                                 + (f" · {now.year}. {now.month}. {now.day}. 작성, {md(pub)} 자로 소급 기록" if backfill else "")),
-                "sources": [{"label": f"한국부동산원 주간 아파트가격 동향 {md(pub)} 발표 (확인 {now.strftime('%Y. %-m. %-d.')})",
+                "sources": [{"label": f"한국부동산원 주간 아파트가격 동향 {md(pub)} 발표 (확인 {checked})",
                              "url": w["source_url"], "publisher": "한국부동산원"}],
                 "published_at": published_at, "status": "published",
                 **({"unknowns": x["unknowns"]} if x.get("unknowns") else {}),
