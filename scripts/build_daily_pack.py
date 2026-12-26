@@ -5688,6 +5688,109 @@ def d1224(today):
     # 리센츠·원베일리는 건너뛴다 — 이번 달 다른 축을 다 썼다(리센츠 K-apt 교육시설 칸은 비어 있다). 15:41 장부 회차가 마래푸가 아닌 단지를 쓰게 한 편만 낸다
     return dict(posts=[_mapo_school_cal_1224()])
 
+
+def _onebailey_school_cal_1226():
+    """12/26 원베일리 — K-apt 교육시설 칸 '초등학교(계성초등하교) 중학교(신반포중학교)'의 나이스 학사일정(12/26 다시 조회, 학교 적재일 12/26, 12/24분과 행 같음).
+    신반포중: 12. 28.~1. 7. 교육 행사 일곱 줄(정보통신윤리·생명존중·장애이해·성폭력예방 교육, 학급회의 둘, 전교회장단 선거) · 1. 14.(목) 종업식(1·2)·졸업식(3) · '겨울방학' 1. 15.~2. 26., 개학식 행 없음.
+    계성초: 12. 24. 겨울방학식 · '겨울방학' 12. 25.~1. 20. · 1. 21.(목) 겨울방학개학식 · 2. 11. 졸업식(6, 1~5는 학교재량휴업일) · 2. 12. 종업식(1~5) · 2. 13.부터 '학년말방학'.
+    종업식 1. 14. 대 2. 12. — 29일. 두 학교에 함께 방학 행이 있는 날 1. 15.~1. 20. 6일 · 2. 13.~2. 26. 14일.
+    그라시움 칸 중학교 셋(12/23)은 모두 1. 7. 종업·졸업 — 띵동일정표 댓글. 개교일 계성초 1882-09-08 · 신반포중 1984-01-09(schoolInfo), 사용승인 2023-08-30 — 팬 댓글.
+    홍보 계정 — 학교 이름·일정·개교연도 같은 사실만. 이번 달 원베일리 첫 학교 축"""
+    from datetime import date, timedelta
+    cal = json.loads((REPO / "data" / "school-calendar" / "2026-12-26" / "one-bailey.json").read_text(encoding="utf-8"))
+    old = json.loads((REPO / "data" / "school-calendar" / "2026-12-24" / "one-bailey.json").read_text(encoding="utf-8"))
+    info = json.loads((REPO / "data" / "complex-info" / "one-bailey.json").read_text(encoding="utf-8"))
+    assert cal["fetched_at"][:10] == "2026-12-26" and cal["kapt_field"] == info["education_facility"] == "초등학교(계성초등하교) 중학교(신반포중학교)"
+    assert cal["failures"] == [] and cal["window"] == ["20261215", "20270305"]
+    S = {s["name"]: s for s in cal["schools"]}
+    assert set(S) == {"계성초등학교", "신반포중학교"} and S["계성초등학교"]["kapt"] == "계성초등하교"
+    assert all({e["load"] for e in s["events"]} == {"20261226"} and s["gaps"] == [] for s in S.values())
+    key = lambda s: {(e["date"], e["event"], e["grades"]) for e in s["events"]}  # noqa: E731
+    O = {s["name"]: s for s in old["schools"]}
+    assert all(key(S[n]) == key(O[n]) for n in S)                             # 12/24 받은 것과 행 하나 다르지 않다
+    assert not any(re.search(r"돌봄|방과후", e["event"]) for s in S.values() for e in s["events"])
+    K, M = S["계성초등학교"], S["신반포중학교"]
+    ev = lambda s, pat: sorted({e["date"] for e in s["events"] if re.search(pat, e["event"])})  # noqa: E731
+    D = lambda x: date(int(x[:4]), int(x[4:6]), int(x[6:]))  # noqa: E731
+    run = lambda s, name: sorted(e["date"] for e in s["events"] if e["event"] == name)  # noqa: E731
+    # 계성초
+    assert ev(K, r"방학식") == ["20261224"] and ev(K, r"개학") == ["20270121"]
+    kb = run(K, "겨울방학")
+    assert (kb[0], kb[-1], len(kb)) == ("20261225", "20270120", 27)
+    assert ev(K, r"졸업") == ["20270211"] and ev(K, r"종업") == ["20270212"]
+    assert {e["grades"] for e in K["events"] if e["date"] == "20270211"} == {"6", "1,2,3,4,5"}
+    assert {e["event"] for e in K["events"] if e["date"] == "20270211" and e["grades"] == "1,2,3,4,5"} == {"학교재량휴업일"}
+    km = run(K, "학년말방학")
+    assert (km[0], km[-1], len(km)) == ("20270213", "20270228", 16)
+    # 신반포중
+    assert ev(M, r"방학식") == [] and ev(M, r"개학") == []
+    assert ev(M, r"종업") == ev(M, r"졸업") == ["20270114"]
+    assert {(e["event"], e["grades"]) for e in M["events"] if e["date"] == "20270114"} == {("종업식", "1,2"), ("졸업식", "3")}
+    mb = run(M, "겨울방학")
+    assert (mb[0], mb[-1], len(mb)) == ("20270115", "20270226", 43)
+    edu = [(e["date"], e["event"]) for e in M["events"] if "20261228" <= e["date"] <= "20270107" and e["kind"] == "해당없음"]
+    assert edu == [("20261228", "정보통신윤리교육"), ("20261229", "생명존중교육"), ("20261230", "장애이해교육"), ("20261231", "학급회의"),
+                   ("20270105", "성폭력예방교육"), ("20270106", "학급회의"), ("20270107", "학급자치(전교회장단선거)")]
+    assert not [e for e in M["events"] if e["date"] < "20270115" and "방학" in e["event"]]
+    assert all(e["event"] in {"토요휴업일"} for e in M["events"] if "20270108" <= e["date"] <= "20270113")   # 1. 8.~1. 13.은 행사 행 없음(토요휴업일만)
+    assert [D(x).weekday() for x in ("20261224", "20261228", "20270114", "20270121")] == [3, 0, 3, 3]
+    gap = (D("20270212") - D("20270114")).days
+    assert gap == 29
+    both = sorted(set(kb + km) & set(mb))
+    assert both[:6] == ["20270115", "20270116", "20270117", "20270118", "20270119", "20270120"] and len(both) == 20
+    assert both[6:] == [f"202702{d:02d}" for d in range(13, 27)]
+    assert (K["founded"], M["founded"], info["use_approval_date"]) == ("18820908", "19840109", "20230830")
+    # 같은 방법으로 받은 다른 칸 중학교(띵동일정표 댓글)
+    gr = json.loads((REPO / "data" / "school-calendar" / "2026-12-23" / "godeok-gracium.json").read_text(encoding="utf-8"))
+    gm = [s for s in gr["schools"] if s["kind"] == "중학교"]
+    assert len(gm) == 3 and all(ev(s, r"종업") == ev(s, r"졸업") == ["20270107"] for s in gm)
+    assert (D("20270114") - D("20270107")).days == 7
+    return dict(ext="daily-2026-12-26-onebailey-school-cal", series="school-calendar", slot="11:47", home="one-bailey",
+                persona="adv-one-bailey-life", category="생활", topic="school-calendar", verification="verified",
+                sources=[NEIS_SRC_1226, KAPT_INFO_1130],
+                title="신반포중 1. 14. 종업, 계성초는 2. 12. 종업",
+                body=[
+                    "원베일리 관리주체가 K-apt 교육시설 칸에 적은 학교는 초등학교 하나, 중학교 하나예요. 칸에는 '계성초등하교'로 한 글자가 틀려 있는데, "
+                    "나이스 학교 목록에서 서울 계성초등학교 한 곳이 나와 그 학교로 봤습니다. 학사일정은 12월 26일에 다시 받았고 이틀 전 받은 것과 행 하나 다르지 않았어요. "
+                    "배정표가 아니라 칸에 적힌 이름이라는 점은 먼저 밝혀 둘게요.",
+                    "신반포중은 아직 방학 전입니다. 12. 28.(월)부터 1. 7.까지 정보통신윤리교육, 생명존중교육, 장애이해교육, 성폭력예방교육, "
+                    "학급회의 두 번, 전교회장단 선거가 하루에 한 줄씩 적혀 있어요. 1. 14.(목)에 1·2학년 종업식과 3학년 졸업식이 같은 날이고, "
+                    "1. 15.부터 2. 26.까지는 모두 '겨울방학'입니다. 개학식 행은 없어요.",
+                    "계성초는 거꾸로예요. 12. 24.(목)에 겨울방학식을 했고 '겨울방학'은 1. 20.까지, 1. 21.(목)이 개학식입니다. "
+                    "2. 11.에 6학년 졸업식(1~5학년은 학교재량휴업일), 2. 12.에 1~5학년 종업식이 있고 2. 13.부터는 '학년말방학'으로 적혀 있어요.",
+                    f"숫자는 여기까지고, 제 눈에 들어온 건 두 일정이 엇갈리는 모양이에요. 계성초가 쉬는 동안 신반포중은 등교하고, 계성초가 돌아오는 1. 21.에는 "
+                    f"신반포중이 이미 학년을 닫은 뒤입니다. 종업식끼리 놓으면 {gap}일 차이고, 두 학교 학사일정에 함께 방학 행이 있는 날은 "
+                    f"1. 15.~1. 20. 6일과 2. 13.~2. 26. {len(both) - 6}일이에요. 학사일정은 학교가 올리는 값이라 바뀔 수 있습니다.",
+                    "초등학생과 중학생 자녀가 함께 있는 집은 1월 일정을 어떻게 맞추시나요?",
+                ],
+                source_note=("나이스 교육정보 개방 포털 학사일정(SchoolSchedule)·학교기본정보(schoolInfo), 서울특별시교육청 · 2026. 12. 26. 조회, 학교 적재일 12. 26.(12. 24. 조회분과 행 같음) · "
+                             "기간 2026. 12. 15.~2027. 3. 5. · 학교는 K-apt 기본정보 교육시설 칸(2026. 11. 30. 조회, 관리주체 기입)의 이름, 배정 학교 아님 · "
+                             "'계성초등하교'는 나이스 서울 학교 목록의 계성초등학교로 봄 · 함께 방학 행이 있는 날 = 두 학교 모두 겨울방학·학년말방학 행이 있는 날"),
+                unknowns=["칸에 적힌 두 학교에 원베일리 아이들이 실제로 몇 명 다니는지는 이 자료로 알 수 없다",
+                          "두 학교의 방학 중 돌봄이나 방과후 일정은 학사일정 행에 들어 있지 않다"],
+                comments=[
+                    ("wb-persona-ob-fan", "나이스 학교 정보에 계성초 개교일이 1882년 9월 8일, 신반포중은 1984년 1월 9일로 적혀 있어요. "
+                     "원베일리 사용승인이 2023년 8월 30일이니, 칸에 나란히 적힌 두 학교가 우리 단지보다 한참 먼저 그 자리를 지켜 온 셈이에요. 그 이름들이 우리 칸에 있다니 괜히 든든합니다!", "개교일"),
+                    ("wb-persona-ding-dong", "띵동! 같은 방법으로 받은 중학교는 지금까지 넷이에요. 그라시움 칸 고덕중·배재중·명일중은 모두 1. 7.에 종업식과 졸업식을 하고, "
+                     "신반포중은 한 주 늦은 1. 14.입니다.", "다른 칸"),
+                ])
+
+
+NEIS_SRC_1226 = {"label": "나이스 교육정보 개방 포털 학사일정·학교기본정보 (확인 2026. 12. 26.)",
+                 "url": "https://open.neis.go.kr/portal/data/service/selectServicePage.do?infId=OPEN17220190722175038389180",
+                 "publisher": "교육부·시도교육청"}
+
+
+@day("2026-12-26")
+def d1226(today):
+    # 짝수 날·토요일. 09:24 preflight 4 — 공공데이터 키 없음(12/24 밤 컨테이너 재생성, 게시 키는 12/25 밤 .env 에 다시 넣음), danji.life 200·나이스 200·부동산원 끊김,
+    # 스냅숏 없음(12/25 밤 미리 받기도 키 없음으로 멈춤). 게시 키가 있어 data.go.kr 이 안 될 때(3 + 스냅숏 없음)처럼 키 없이 받는 자료·커밋된 캐시로만 썼다.
+    # 사람 반응 6건 중 답 안 함 1건(12/25 리센츠 상주시 공모전 안내 — 답할지 대표님 답 대기, 답글 안 닮), 여섯 단지 그날 글 0, stats posts 546 · verified 514 · 댓글 1,149 · 표 근거 285.
+    # 밤사이 서버가 우리 글 전부의 말투를 바꿨다(tone_applied — 제목 '실화냐'·'ㄹㅇ', 문장 끝 '~임'). 숫자는 그대로였지만 해석 전환 문장이 70편 중 39편에서 빠지고 '1등'·'최고'가 붙은 글이 있다 — 대표님께 여쭸다.
+    # 원베일리: 나이스 학사일정(12/24 받아 둔 칸을 12/26 다시 받음, 행 같음) — 신반포중 1. 14. 종업 대 계성초 2. 12. 종업. 이번 달 원베일리 첫 학교 축.
+    # 리센츠(K-apt 교육시설 칸 비어 있음)·마래푸(12/24 학교 축)는 이번 달 다른 축을 다 썼고 공공데이터 키가 없어 새 자료를 못 받는다 — 건너뛴다
+    return dict(posts=[_onebailey_school_cal_1226()])
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
