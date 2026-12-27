@@ -5791,6 +5791,119 @@ def d1226(today):
     # 리센츠(K-apt 교육시설 칸 비어 있음)·마래푸(12/24 학교 축)는 이번 달 다른 축을 다 썼고 공공데이터 키가 없어 새 자료를 못 받는다 — 건너뛴다
     return dict(posts=[_onebailey_school_cal_1226()])
 
+
+def _eunma_school_cal_1227():
+    """12/27 은마 — K-apt 교육시설 칸 '초등학교(대곡초등학교) 중학교(휘문중학교) 고등학교(휘문고등학교)'의 나이스 학사일정(12/27 조회, 학교 적재일 12/27).
+    대곡초: 12. 24.(목) 겨울방학식 · '겨울방학' 평일 행 12. 28.~1. 29. · 2. 1.(월) 겨울개학식 · 2. 12.(금) 졸업식(6)·종업식(1~5) · 2. 15.부터 '학년말 방학'.
+    휘문중: 방학식·개학식·종업식·졸업식 행이 창(12. 15.~3. 5.) 안에 하나도 없다 · '겨울방학' 1. 1.~1. 31. 날마다 · 평일 2. 1.~2. 4. 행 없음 · 2. 5.부터 '봄방학'.
+    휘문고: 12. 31.(목) 겨울방학식 · '겨울방학' 1. 1.~1. 31. · 평일 2. 1.~2. 3. 행 없음 · 2. 4.(목) 졸업식(3) · 2. 5.(금) 종업식(1·2) · 2. 10.부터 '봄방학'.
+    세 학교가 모두 방학인 날 1. 1.~1. 31.(대곡초는 방학식 다음 날부터 개학식 전날까지로 셈). 개교일 휘문중·휘문고 1906-05-01 · 대곡초 1981-09-09, 사용승인 1979-08-30 — 팬 댓글.
+    같은 방법으로 받은 초등학교 여덟 곳 중 개학식 행이 있는 여섯, 2월 개학은 대곡초 하나 · 중학교 다섯 곳 중 졸업식 행이 없는 곳은 휘문중 하나 — 숫자비교표 댓글.
+    홍보 계정 — 학교 이름·일정·개교연도 같은 사실만. 이번 달 은마 첫 학교 축(12/23 그라시움 띵동일정표 글에서 넘어온 소재)"""
+    from datetime import date, timedelta
+    cal = json.loads((REPO / "data" / "school-calendar" / "2026-12-27" / "eunma.json").read_text(encoding="utf-8"))
+    info = json.loads((REPO / "data" / "complex-info" / "eunma.json").read_text(encoding="utf-8"))
+    assert cal["fetched_at"][:10] == "2026-12-27" and cal["kapt_field"] == info["education_facility"] == "초등학교(대곡초등학교) 중학교(휘문중학교) 고등학교(휘문고등학교)"
+    assert cal["failures"] == [] and cal["window"] == ["20261215", "20270305"]
+    S = {s["name"]: s for s in cal["schools"]}
+    assert set(S) == {"서울대곡초등학교", "휘문중학교", "휘문고등학교"}
+    assert all({e["load"] for e in s["events"]} == {"20261227"} and s["gaps"] == [] for s in S.values())
+    assert not any(re.search(r"돌봄|방과후", e["event"]) for s in S.values() for e in s["events"])
+    E, M, H = S["서울대곡초등학교"], S["휘문중학교"], S["휘문고등학교"]
+    ev = lambda s, pat: sorted({e["date"] for e in s["events"] if re.search(pat, e["event"])})  # noqa: E731
+    run = lambda s, name: sorted({e["date"] for e in s["events"] if e["event"] == name})  # noqa: E731
+    D = lambda x: date(int(x[:4]), int(x[4:6]), int(x[6:]))  # noqa: E731
+    days = lambda a, b: [(D(a) + timedelta(n)).strftime("%Y%m%d") for n in range((D(b) - D(a)).days + 1)]  # noqa: E731
+    rows_on = lambda s, d: {e["event"] for e in s["events"] if e["date"] == d}  # noqa: E731
+    # 대곡초
+    assert ev(E, r"방학식") == ["20261224"] and ev(E, r"개학") == ["20270201"]
+    eb = run(E, "겨울방학")
+    assert (eb[0], eb[-1], len(eb)) == ("20261228", "20270129", 25) and all(D(x).weekday() < 5 for x in eb)
+    assert ev(E, r"졸업") == ev(E, r"종업") == ["20270212"]
+    assert {(e["event"], e["grades"]) for e in E["events"] if e["date"] == "20270212"} == {("졸업식", "6"), ("종업식", "1,2,3,4,5")}
+    em = run(E, "학년말 방학")
+    assert (em[0], em[-1]) == ("20270215", "20270226")
+    # 휘문중 — 방학식·개학식·종업식·졸업식 행이 없다
+    assert ev(M, r"방학식|개학|종업|졸업") == []
+    mb = run(M, "겨울방학")
+    assert mb == days("20270101", "20270131")
+    assert all(rows_on(M, d) == set() for d in days("20270201", "20270204"))           # 평일 2. 1.~2. 4. 행 없음
+    ms = run(M, "봄방학")
+    assert (ms[0], ms[-1]) == ("20270205", "20270228")
+    assert [e["event"] for e in M["events"] if "20261215" <= e["date"] <= "20261231" and e["event"] != "토요휴업일"] == ["성탄절"]
+    # 휘문고
+    assert ev(H, r"방학식") == ["20261231"] and ev(H, r"개학") == []
+    hb = run(H, "겨울방학")
+    assert hb == days("20270101", "20270131")
+    assert all(rows_on(H, d) == set() for d in days("20270201", "20270203"))           # 평일 2. 1.~2. 3. 행 없음
+    assert {(e["event"], e["grades"]) for e in H["events"] if e["date"] == "20270204"} == {("졸업식", "3"), ("자율활동", "1,2")}
+    assert {(e["event"], e["grades"]) for e in H["events"] if e["date"] == "20270205"} == {("종업식", "1,2")}
+    hs = run(H, "봄방학")
+    assert (hs[0], hs[-1]) == ("20270210", "20270228")
+    assert rows_on(H, "20270209") == {"대체공휴일"} and "설날" in rows_on(H, "20270208")
+    assert [D(x).weekday() for x in ("20261224", "20261231", "20270201", "20270204", "20270205", "20270212", "20270215")] == [3, 3, 0, 3, 4, 4, 0]
+    # 세 학교 모두 방학인 날 — 대곡초는 방학식 다음 날부터 개학식 전날까지
+    e_off = set(days("20261225", "20270131"))
+    both = sorted(e_off & set(mb) & set(hb))
+    assert both == days("20270101", "20270131") and len(both) == 31
+    assert (E["founded"], M["founded"], H["founded"], info["use_approval_date"]) == ("19810909", "19060501", "19060501", "19790830")
+    assert 1979 - 1906 == 73 and 1981 - 1979 == 2
+    # 같은 방법으로 받은 다른 칸 학교(숫자비교표 댓글)
+    other = []
+    for d0, slug in (("2026-12-23", "godeok-gracium"), ("2026-12-24", "mapo-raemian-prugio"), ("2026-12-26", "one-bailey")):
+        other += json.loads((REPO / "data" / "school-calendar" / d0 / f"{slug}.json").read_text(encoding="utf-8"))["schools"]
+    el = [s for s in other if s["kind"] == "초등학교"] + [E]
+    assert len(el) == 8
+    opened = {s["name"]: ev(s, r"개학") for s in el if ev(s, r"개학")}
+    assert len(opened) == 6 and [n for n, v in opened.items() if v[0] >= "20270201"] == ["서울대곡초등학교"]
+    assert sorted(v[0] for n, v in opened.items() if n != "서울대곡초등학교") == ["20270121", "20270125", "20270125", "20270126", "20270128"]
+    mid = [s for s in other if s["kind"] == "중학교"] + [M]
+    assert len(mid) == 5 and [s["name"] for s in mid if not ev(s, r"졸업")] == ["휘문중학교"]
+    return dict(ext="daily-2026-12-27-eunma-school-cal", series="school-calendar", slot="11:47", home="eunma",
+                persona="adv-eunma-life", category="생활", topic="school-calendar", verification="verified",
+                sources=[NEIS_SRC_1227, KAPT_INFO_1130],
+                title="1월엔 셋 다 방학, 2월엔 은마 칸 세 학교가 제각각",
+                body=[
+                    "은마아파트 관리주체가 K-apt 교육시설 칸에 적어 둔 학교는 대곡초, 휘문중, 휘문고 세 곳이에요. "
+                    "세 학교의 겨울 학사일정을 나이스 교육정보 개방 포털에서 12월 27일에 받아 봤어요. 칸에 적힌 이름일 뿐, 배정 학교를 뜻하지는 않아요.",
+                    "1월은 세 학교가 모두 방학이에요. 대곡초는 12. 24.(목)에 겨울방학식을 했고, 휘문고는 12. 31.(목)이 겨울방학식이에요. "
+                    "휘문중은 방학식 행 없이 1. 1.부터 1. 31.까지 날마다 '겨울방학'으로 적혀 있고요.",
+                    "2월 첫 주부터 갈라져요. 대곡초는 2. 1.(월) 겨울개학식으로 돌아와 2. 12.(금)에 6학년 졸업식과 1~5학년 종업식을 하고, 2. 15.부터 '학년말 방학'이에요. "
+                    "휘문고는 2. 4.(목) 3학년 졸업식, 2. 5.(금) 1·2학년 종업식을 치른 뒤 설 연휴를 지나 2. 10.부터 봄방학이고요. "
+                    "휘문중은 2. 5.부터 '봄방학' 행이 이어지는데, 종업식·졸업식·개학식 행은 받은 기간 안에 하나도 없어요.",
+                    f"학사일정 표는 여기까지고, 해석하자면 세 학교가 한꺼번에 쉬는 건 1. 1.부터 1. 31.까지 {len(both)}일, 1월 한 달이에요. "
+                    "2월에는 등교하는 날이 서로 엇갈립니다. 휘문중은 2. 1.~2. 4., 휘문고는 2. 1.~2. 3.이 평일인데도 아무 행이 없어서, 그날이 등교일인지는 이 표만으로 가려지지 않아요. "
+                    "학사일정은 학교가 올리는 값이라 나중에 채워지거나 바뀔 수 있어요.",
+                    "휘문중 종업식과 졸업식은 학교 안내에 며칠로 나와 있나요?",
+                ],
+                source_note=("나이스 교육정보 개방 포털 학사일정(SchoolSchedule)·학교기본정보(schoolInfo), 서울특별시교육청 · 2026. 12. 27. 조회, 학교 적재일 12. 27. · "
+                             "기간 2026. 12. 15.~2027. 3. 5. · 학교는 K-apt 기본정보 교육시설 칸(2026. 11. 30. 조회, 관리주체 기입)의 이름, 배정 학교 아님 · "
+                             "대곡초 방학은 방학식 다음 날부터 개학식 전날까지로 셈 · 휘문중은 이 기간에 방학식·개학식·종업식·졸업식 행 없음"),
+                unknowns=["세 학교에 은마에서 다니는 아이가 각각 몇 명인지는 학사일정 자료에 나오지 않는다",
+                          "대곡초 겨울방학 동안 돌봄교실이 열리는 날은 학사일정 행에 따로 적혀 있지 않다",
+                          "휘문중과 휘문고의 2월 첫 주 평일에 수업이 있는지는 행이 비어 있어 확인되지 않는다"],
+                comments=[
+                    ("wb-persona-fan-eunma", "나이스 학교 정보에 휘문중과 휘문고 개교일이 둘 다 1906년 5월 1일로 적혀 있어요! 대곡초는 1981년 9월 9일이고요. "
+                     "K-apt에 적힌 은마 사용승인일이 1979년 8월 30일이니, 칸에 적힌 학교 중엔 은마보다 73년 먼저 문을 연 곳도, 은마가 선 지 2년 만에 문을 연 곳도 있는 셈이에요. 셋이 한 칸에 나란히 있으니 괜히 뿌듯합니다.", "개교일"),
+                    ("wb-persona-num-compare", "같은 방법으로 받은 초등학교는 대곡초까지 여덟 곳이에요. 개학식 행이 있는 여섯 곳 중 나머지 다섯은 1. 21.~1. 28.에 개학하고, "
+                     "2월에 개학하는 곳은 대곡초 하나입니다. 중학교 다섯 곳 가운데 졸업식 행이 없는 곳도 휘문중 하나예요.", "다른 칸"),
+                ])
+
+
+NEIS_SRC_1227 = {"label": "나이스 교육정보 개방 포털 학사일정·학교기본정보 (확인 2026. 12. 27.)",
+                 "url": "https://open.neis.go.kr/portal/data/service/selectServicePage.do?infId=OPEN17220190722175038389180",
+                 "publisher": "교육부·시도교육청"}
+
+
+@day("2026-12-27")
+def d1227(today):
+    # 홀수 날·일요일. 09:24 preflight 4 — 공공데이터 키 없음(게시 키는 있음), danji.life 200·나이스 200·부동산원 끊김, 스냅숏 없음(12/26 밤 미리 받기도 키 없음으로 멈춤).
+    # 게시 키가 있어 12/26처럼 키 없이 받는 자료·커밋된 캐시로만 썼다. 사람 반응 6건 중 답 안 함 1건(12/25 리센츠 상주시 공모전 — 대표님 답 대기, 답글 안 닮),
+    # 여섯 단지 그날 글 0, 12/26 원베일리 글 댓글 2(밤사이 말투 변환이 걸려 제목이 바뀌었다 — tone_applied), stats posts 547 · verified 515 · 댓글 1,151 · 표 근거 285.
+    # 은마: 나이스 학사일정 — 12/23 그라시움 글 때 넘겨 둔 칸(대곡초·휘문중·휘문고). 이번 달 은마 첫 학교 축.
+    # 헬리오(K-apt 교육시설 칸 비어 있음)·그라시움(12/23 학교 축)은 이번 달 다른 축을 다 썼고 공공데이터 키가 없어 새 자료를 못 받는다 — 건너뛴다
+    return dict(posts=[_eunma_school_cal_1227()])
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
