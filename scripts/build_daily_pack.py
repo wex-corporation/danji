@@ -5904,6 +5904,92 @@ def d1227(today):
     # 헬리오(K-apt 교육시설 칸 비어 있음)·그라시움(12/23 학교 축)은 이번 달 다른 축을 다 썼고 공공데이터 키가 없어 새 자료를 못 받는다 — 건너뛴다
     return dict(posts=[_eunma_school_cal_1227()])
 
+
+def _ricents_height_1228():
+    """12/28 리센츠 — 잠실동 22 건축물대장 표제부(11/22 조회, 커밋된 캐시)의 '높이' 칸을 지상 층수와 나란히.
+    아파트(주용도 공동주택·주건축물) 65개 동: 21층 233·234동 65.96m가 가장 낮고 33층 아홉 개 동 99.36~99.51m. 층당 높이(높이 ÷ 지상 층수) 가운데값 3.05m.
+    236동만 벗어난다 — 27층인데 89.62m. 다른 27층 열한 개 동 82.56~82.73m(6.89m 차), 28층 일곱(84.42~85.59m)·29층 열여섯(87.02~88.36m)보다 높다(1.26m).
+    층당 3.32m로 65개 동 중 혼자 3.2m를 넘는다(다음 233·234동 3.14m). 왜인지는 표제부에 칸이 없어 짐작하지 않는다.
+    부속건축물 29장(경비실 13 · 지하주차장 11 · 재활용품보관소 3 · 관리동 2, 지하주차장 11장과 관리동-2는 지하 2층) — 숫자비교표 댓글.
+    11/22 글(세대수 5,562 대 5,563)과 다른 칸. 이번 달 리센츠 첫 대장 축. 지은사람들"""
+    import statistics
+    br = json.loads((REPO / "data" / "building-register" / "ricents-2026-11-22.json").read_text(encoding="utf-8"))
+    assert br["fetched_at"][:10] == "2026-11-22" and br["query"] == {"sigunguCd": "11710", "bjdongCd": "10100", "bun": "0022", "ji": "0000"}
+    bs = br["buildings"]
+    A = [b for b in bs if b["mainPurpsCdNm"] == "공동주택" and b["mainAtchGbCdNm"] == "주건축물"]
+    assert len(bs) == 95 and len(A) == 65 and all(b["heit"] > 0 and b["grndFlrCnt"] > 0 for b in A)
+    by = {}
+    for b in A:
+        by.setdefault(b["grndFlrCnt"], []).append(b)
+    lo = min(A, key=lambda b: b["heit"])
+    assert sorted(b["dongNm"] for b in A if b["heit"] == lo["heit"]) == ["233동", "234동"] and (lo["grndFlrCnt"], lo["heit"]) == (21, 65.96)
+    t33 = sorted(b["heit"] for b in by[33])
+    assert len(t33) == 9 and (t33[0], t33[-1]) == (99.36, 99.51) and max(b["heit"] for b in A) == 99.51
+    top = sorted(b["dongNm"] for b in by[33] if b["heit"] == 99.51)
+    assert top == ["255동", "259동", "260동"] and round(100 - 99.51, 2) == 0.49
+    assert round(t33[-1] - t33[0], 2) == 0.15                          # 팬 댓글 '15cm 안에'
+    hpf = {b["dongNm"]: b["heit"] / b["grndFlrCnt"] for b in A}
+    med = statistics.median(hpf.values())
+    assert round(med, 2) == 3.05
+    o = [b for b in A if b["dongNm"] == "236동"][0]
+    assert (o["grndFlrCnt"], o["heit"], o["hhldCnt"], o["archArea"], o["totArea"]) == (27, 89.62, 94, 530.74, 10261.66)
+    o27 = sorted(b["heit"] for b in by[27] if b is not o)
+    assert len(o27) == 11 and (o27[0], o27[-1]) == (82.56, 82.73) and round(o["heit"] - o27[-1], 2) == 6.89
+    h28 = sorted(b["heit"] for b in by[28]); h29 = sorted(b["heit"] for b in by[29])
+    assert (len(h28), h28[0], h28[-1]) == (7, 84.42, 85.59) and (len(h29), h29[0], h29[-1]) == (16, 87.02, 88.36)
+    assert round(o["heit"] - h29[-1], 2) == 1.26
+    inv = [b for b in A if b["grndFlrCnt"] > 27 and b["heit"] < o["heit"]]
+    assert len(inv) == 23 == len(h28) + len(h29)                      # 28·29층 동 전부보다 높다
+    assert round(hpf["236동"], 2) == 3.32 and [d for d, v in hpf.items() if v > 3.2] == ["236동"]
+    second = sorted(hpf.values())[-2]
+    assert round(second, 2) == 3.14
+    # 부속건축물(숫자비교표 댓글)
+    at = [b for b in bs if b["mainAtchGbCdNm"] == "부속건축물"]
+    kinds = {}
+    for b in at:
+        kinds.setdefault(b["dongNm"].split("-")[0], []).append(b)
+    assert {k: len(v) for k, v in kinds.items()} == {"경비실": 13, "관리동": 2, "재활용품보관소": 3, "지하주차장": 11} and len(at) == 29
+    u2 = sorted(b["dongNm"] for b in bs if b["ugrndFlrCnt"] == 2)
+    assert len(u2) == 12 and all(d.startswith("지하주차장") for d in u2 if d != "관리동-2") and "관리동-2" in u2
+    return dict(ext="daily-2026-12-28-ricents-height", series="bld-register", slot="11:47", home="ricents",
+                persona="wb-persona-builders", category="생활", topic="bld-register", verification="verified",
+                sources=[BLD_SRC_1122],
+                title="27층 236동, 대장 높이는 29층 동보다 높다",
+                body=[
+                    "리센츠가 선 잠실동 22 지번의 건축물대장 표제부에는 동마다 '높이' 칸이 있어요. "
+                    f"11월 22일에 받아 둔 표제부 {len(bs)}장 가운데 아파트 {len(A)}개 동의 이 칸을 지상 층수와 나란히 놓아 봤어요.",
+                    f"대부분은 층수를 따라갑니다. 21층인 233·234동이 {lo['heit']}m로 가장 낮고, 33층 아홉 개 동이 {t33[0]}~{t33[-1]}m로 가장 높아요. "
+                    f"높이를 지상 층수로 나누면 한 층에 3m 남짓이고, {len(A)}개 동의 가운데값은 {med:.2f}m예요.",
+                    f"이 줄에서 벗어나는 동이 하나 있어요. 236동은 지상 27층인데 높이 칸이 {o['heit']}m예요. 같은 27층 동 열한 개가 {o27[0]}~{o27[-1]}m라 "
+                    f"7m 가까이 차이가 나고, 28층 일곱 개 동({h28[0]}~{h28[-1]}m)과 29층 열여섯 개 동({h29[0]}~{h29[-1]}m)보다도 높습니다. "
+                    f"한 층에 {hpf['236동']:.2f}m꼴로, {len(A)}개 동 가운데 3.2m를 넘는 건 236동 하나예요.",
+                    "여기부터는 제 짐작인데요, 층마다 높이를 다르게 지었을 수도 있고 1층 아래나 옥상에 다른 구조가 있어 높이 칸에 더해졌을 수도 있어요. "
+                    "표제부에는 층별 높이나 옥상 구조물을 적는 칸이 없어서 어느 쪽인지는 대장만으로 가를 수 없습니다. "
+                    f"같은 장의 다른 칸에는 건축면적 {o['archArea']:,.2f}㎡, 연면적 {o['totArea']:,.2f}㎡, {o['hhldCnt']}세대가 적혀 있어요.",
+                    "236동 1층이나 옥상은 다른 동과 생김새가 다른가요?",
+                ],
+                source_note=("국토교통부 건축HUB 건축물대장정보 서비스(공공데이터포털 15134735, 이용허락범위 제한 없음) 표제부, 송파구 잠실동 22, "
+                             "2026. 11. 22. 조회 · 주용도 공동주택·주건축물 65개 동의 높이·지상 층수 칸 · 한 층 높이는 높이 ÷ 지상 층수로 우리가 계산 · "
+                             "부속건축물은 동 이름 칸 그대로 셈"),
+                unknowns=["236동 높이 칸이 같은 27층 동보다 7m 가까이 큰 까닭은 표제부 칸만으로 알 수 없다",
+                          "높이 칸이 지면에서 어디까지를 잰 값인지는 표제부에 따로 적혀 있지 않다"],
+                comments=[
+                    ("wb-persona-fan-ricents", f"33층 아홉 개 동의 높이 칸이 {t33[0]}~{t33[-1]}m예요! 255·259·260동은 {t33[-1]}m라 100m에서 딱 49cm 모자라요. "
+                     "아홉 개 동 높이가 15cm 안에 가지런히 모여 있다니, 서류로 봐도 반듯해서 덕질할 맛이 납니다.", "단지 응원"),
+                    ("wb-persona-num-compare", f"같은 지번 표제부 {len(bs)}장 중 부속건축물 {len(at)}장. 경비실 {len(kinds['경비실'])} · 지하주차장 {len(kinds['지하주차장'])} · "
+                     f"재활용품보관소 {len(kinds['재활용품보관소'])} · 관리동 {len(kinds['관리동'])}. 지하 2층으로 적힌 장은 지하주차장 {len(kinds['지하주차장'])}장과 관리동-2.", "부속건축물"),
+                ])
+
+
+@day("2026-12-28")
+def d1228(today):
+    # 짝수 날·월요일. 09:24 preflight 4 — 공공데이터 키 없음(게시 키는 있음), danji.life 200·나이스 200·부동산원 끊김, 스냅숏 없음(12/27 밤 미리 받기도 키 없음으로 멈춤).
+    # 사람 반응 6건 중 답 안 함 1건(12/25 리센츠 상주시 공모전 — 대표님 답 대기), 여섯 단지 그날 글 0, 12/27 은마 글 댓글 2(밤사이 말투 변환 — tone_applied),
+    # stats posts 548 · verified 516 · 댓글 1,153 · 표 근거 285.
+    # 리센츠: 건축물대장 표제부(11/22 커밋 캐시) 높이 칸 — 이번 달 리센츠 첫 대장 축(11/22 글은 세대수 칸).
+    # 마래푸(12/24)·원베일리(12/26)는 이번 달 학교 축까지 썼고 공공데이터 키가 없어 새 자료를 못 받는다 — 건너뛴다. 원베일리 복리후생비·마래푸 36.98㎡ 소재는 1월
+    return dict(posts=[_ricents_height_1228()])
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
