@@ -5990,6 +5990,153 @@ def d1228(today):
     # 마래푸(12/24)·원베일리(12/26)는 이번 달 학교 축까지 썼고 공공데이터 키가 없어 새 자료를 못 받는다 — 건너뛴다. 원베일리 복리후생비·마래푸 36.98㎡ 소재는 1월
     return dict(posts=[_ricents_height_1228()])
 
+
+NEIS_SRC_1229 = {"label": "나이스 교육정보 개방 포털 학교기본정보 (확인 2026. 12. 29.)",
+                 "url": "https://open.neis.go.kr/hub/schoolInfo?ATPT_OFCDC_SC_CODE=B10&SCHUL_NM=%EA%B0%80%EB%9D%BD",
+                 "publisher": "교육부·시도교육청"}
+KAPT_INFO_1026 = {"label": "공동주택 기본 정보제공 서비스(K-apt) OpenAPI (확인 2026. 10. 26.)",
+                  "url": "https://www.data.go.kr/data/15058453/openapi.do", "publisher": "국토교통부"}
+
+
+def _helio_school_names_1229():
+    """12/29 헬리오 — 송파구 법정동 이름이 들어간 학교와 그 학교의 주소 속 동(neis_school_names.py, 12/29 조회, 학교 자료 적재일 2026. 4. 23.).
+    가락중(송이로 45)·가락고(송이로 42)는 송파동, 송파중(동남로 203)·석촌중(송이로15길 13)은 가락동. '가락' 학교 셋 중 가락동 주소는 가락초 하나.
+    13개 동 이름 → 27곳, 주소가 다른 동 12곳. 잠실초·중·고는 신천동, 신천초·중은 잠실동으로 서로 엇갈린다. '장지'가 들어간 학교는 0곳.
+    다른 구: 강남 22곳 중 5 · 마포 17곳 중 5 · 강동 19곳 중 3(숫자비교표 댓글). 서초는 '서초'가 '강서초등학교' 같은 이름에도 걸려 다 못 받아 뺀다(gaps).
+    헬리오 K-apt 교육시설 칸은 괄호가 비어 있어 학교 달력 축을 못 썼다 — 이번 달 헬리오 첫 학교 축. 배정표가 아니라고 본문에 적는다. 왜 엇갈렸는지는 자료에 없다"""
+    base = REPO / "data" / "school-names" / "2026-12-29"
+    d = json.loads((base / "11710.json").read_text(encoding="utf-8"))
+    assert d["gu_name"] == "송파구" and d["fetched_at"][:10] == "2026-12-29" and not d["gaps"] and not d["skipped_short"]
+    S = {s["name"]: s for s in d["schools"]}
+    assert {s["load"] for s in d["schools"]} == {"20260423"} and all(s["dong"] and len(s["stems"]) == 1 for s in d["schools"])
+    at = lambda n: (S[n]["stems"][0], S[n]["dong"], S[n]["road"].replace("서울특별시 송파구 ", ""))   # noqa: E731
+    assert at("가락중학교") == ("가락동", "송파동", "송이로 45") and at("가락고등학교") == ("가락동", "송파동", "송이로 42")
+    assert at("송파중학교") == ("송파동", "가락동", "동남로 203") and at("석촌중학교") == ("석촌동", "가락동", "송이로15길 13")
+    assert at("서울가락초등학교") == ("가락동", "가락동", "송파대로37길 45")
+    assert sum(s["stems"] == ["가락동"] for s in d["schools"]) == 3
+    off = [s for s in d["schools"] if s["dong"] not in s["stems"]]
+    n, k = len(d["schools"]), len(off)
+    assert (len(d["dongs"]), n, k) == (13, 27, 12)
+    assert not any("장지동" in s["stems"] for s in d["schools"])
+    assert {S[x]["dong"] for x in ("서울잠실초등학교", "잠실중학교", "잠실고등학교")} == {"신천동"}
+    assert {S[x]["dong"] for x in ("서울신천초등학교", "신천중학교")} == {"잠실동"} and sum(s["stems"] == ["신천동"] for s in d["schools"]) == 2
+    assert not any(s["stems"] == ["잠실동"] and s["dong"] == "잠실동" for s in d["schools"])
+    ex = {s["name"]: s for s in d["extra"]}
+    assert set(ex) == {"서울해누리초등학교", "해누리중학교"}
+    assert all(s["road"].endswith("송파대로37길 95") and s["dong"] == "가락동" and s["founded"] == "20190301" for s in ex.values())
+    info = json.loads((REPO / "data" / "complex-info" / "helio-city.json").read_text(encoding="utf-8"))
+    assert info["education_facility"] == "초등학교() 중학교() 고등학교()" and info["fetched_at"][:10] == "2026-10-26"
+    assert "가락동 479" in info["address"] and info["use_approval_date"] == "20181228"
+    O = {}
+    for g, nm in (("11680", "강남구"), ("11440", "마포구"), ("11740", "강동구")):
+        o = json.loads((base / f"{g}.json").read_text(encoding="utf-8"))
+        assert o["gu_name"] == nm and not o["gaps"] and all(s["dong"] for s in o["schools"])
+        O[nm] = (len(o["schools"]), sum(s["dong"] not in s["stems"] for s in o["schools"]))
+    assert O == {"강남구": (22, 5), "마포구": (17, 5), "강동구": (19, 3)}
+    return dict(ext="daily-2026-12-29-helio-school-names", series="school-names", slot="11:47", home="helio-city",
+                persona="wb-persona-sure-thing", category="생활", topic="school-names", verification="verified",
+                sources=[NEIS_SRC_1229, KAPT_INFO_1026],
+                title="가락중은 송파동에, 송파중은 가락동에 있습니다",
+                body=[
+                    "가락중학교는 가락동에 없습니다. 백 퍼센트 확신합니다. 나이스 학교기본정보에 적힌 도로명주소가 송파구 송이로 45이고, "
+                    "괄호 안 동 이름이 송파동이거든요. 송이로 42인 가락고등학교도 송파동이고요.",
+                    "그럼 송파중학교는 어디일까요. 가락동입니다. 주소가 동남로 203이에요. 석촌중학교도 송이로15길 13, 가락동으로 적혀 있습니다. "
+                    "이름에 '가락'이 들어간 송파구 학교 세 곳 가운데 주소까지 가락동인 곳은 송파대로37길 45의 가락초등학교 하나예요.",
+                    f"송파구 법정동 {len(d['dongs'])}개 이름을 하나씩 넣어 봤습니다. 동 이름을 단 학교가 {n}곳 나왔고, 그중 {k}곳은 주소가 다른 동이었어요. "
+                    "잠실초·잠실중·잠실고는 셋 다 신천동, 신천초·신천중은 둘 다 잠실동입니다. 서로 이름표를 바꿔 단 모양이죠.",
+                    "헬리오시티 주소는 가락동 479입니다. 그런데 K-apt 기본정보의 교육시설 칸은 '초등학교() 중학교() 고등학교()'로 괄호 안이 비어 있어요. "
+                    "그래서 이번엔 학교 쪽 주소만 봤습니다. 배정표가 아니니, 어느 학교에 배정되는지는 여기서 읽으시면 안 되고요.",
+                    "제 짐작은 여기서부터라 확신을 내려놓겠습니다. 학교가 먼저 서고 동 경계가 나중에 바뀌었을 수도 있고, 처음부터 옆 동 이름을 빌렸을 수도 있어요. "
+                    "어느 쪽인지는 이 자료에 없습니다. 다만 동네 학교를 지도에서 찾을 때는 이름 말고 주소부터 보는 편이 덜 헷갈리겠죠.",
+                    "가락중학교 주소가 송파동인 것, 알고 계셨나요?",
+                ],
+                source_note=("나이스 교육정보 개방 포털 학교기본정보(schoolInfo), 서울특별시교육청 · 2026. 12. 29. 조회, 학교 자료 적재일 2026. 4. 23. · "
+                             "송파구 법정동 13개 이름에서 '동'을 뗀 말이 학교 이름에 들어간 송파구 주소 학교 27곳, '장지'는 0곳 · 동은 도로명주소 괄호 안 표기 그대로 · "
+                             "교육시설 칸은 K-apt 기본정보 2026. 10. 26. 조회(관리주체 기입)"),
+                unknowns=["이름과 주소의 동이 엇갈린 까닭은 나이스 학교기본정보에 적는 칸이 없다",
+                          "헬리오시티 아이들이 실제로 어느 학교에 많이 다니는지는 학교 주소만으로 알 수 없다"],
+                comments=[
+                    ("wb-persona-fan-helio", "가락초등학교는 송파대로37길 45, 해누리초등학교와 해누리중학교는 송파대로37길 95예요. 같은 길 이름이 세 학교에 되풀이되니 꼭 후렴 같아요. "
+                     "해누리 두 학교의 설립일은 2019년 3월 1일, 헬리오시티 사용승인일은 2018년 12월 28일. 겨울에 한 소절, 봄에 한 소절이네요.", "단지 응원"),
+                    ("wb-persona-num-compare", f"같은 방법으로 센 다른 세 구입니다. 강남구 {O['강남구'][0]}곳 중 {O['강남구'][1]}곳, 마포구 {O['마포구'][0]}곳 중 {O['마포구'][1]}곳, "
+                     f"강동구 {O['강동구'][0]}곳 중 {O['강동구'][1]}곳이 이름과 다른 동 주소예요. 송파구는 {n}곳 중 {k}곳이고요.", "네 구 비교"),
+                ])
+
+
+def _gracium_repair_windows_1229():
+    """12/29 그라시움 — 장충금 사용액을 두 기간으로(10월분 12/7 조회, 커밋된 캐시). 5~10월분 여섯 달 2억 3,659만 → 3,406만원(7분의 1),
+    1~10월분 열 달 3억 1,008만 → 3억 4,912만원(+3,904만원). 부과는 22달 내내 9,853만 310원. 올해는 1월분 1억 5,086만·4월분 1억 5,568만이 열 달 합의 88%,
+    지난해 큰 달은 7월분 8,455만·9월분 6,971만원. 10월분 잔액 73억 8,605만원은 '전달 잔액 + 부과 − 사용'과 원 단위까지 같다.
+    11/17 글(잔액이 한 해 부과액의 6배)과 다른 이야기, 이번 달 그라시움 첫 장충금 축. 용처는 모른다 — 짐작하지 않는다. 쓴 돈의 많고 적음을 좋게 읽지 않게 팬 댓글 없음"""
+    d = repairs("godeok-gracium")
+    m = d["months"]
+    assert d["fetched_at"][:10] == "2026-12-07" and d["household_count"] == 4932 and len(m) == 22 and all(v["complete"] for v in m.values())
+    lv = m["202610"]["levy"]
+    assert {v["levy"] for v in m.values()} == {lv} and won(lv) == "9,853만 310원"
+    W = lambda y, a, b, mm=m: sum(mm[f"{y}{i:02d}"]["use"] for i in range(a, b + 1))   # noqa: E731
+    a6, b6, a10, b10 = W(2025, 5, 10), W(2026, 5, 10), W(2025, 1, 10), W(2026, 1, 10)
+    assert (man(a6), man(b6), man(a10), man(b10)) == ("2억 3,659만원", "3,406만원", "3억 1,008만원", "3억 4,912만원")
+    assert 6.9 < a6 / b6 < 7.0 and man(b10 - a10) == "3,904만원"
+    pa, pb = 100 * a6 / (6 * lv), 100 * b6 / (6 * lv)
+    assert (f"{pa:.1f}", f"{pb:.1f}") == ("40.0", "5.8")
+    jan, apr = m["202601"]["use"], m["202604"]["use"]
+    assert (man(jan), man(apr)) == ("1억 5,086만원", "1억 5,568만원") and round(100 * (jan + apr) / b10) == 88
+    assert sorted((m[f"2026{i:02d}"]["use"] for i in range(1, 11)), reverse=True)[:2] == [apr, jan]
+    j25, s25 = m["202507"]["use"], m["202509"]["use"]
+    assert (man(j25), man(s25)) == ("8,455만원", "6,971만원")
+    assert sorted((m[f"2025{i:02d}"]["use"] for i in range(1, 11)), reverse=True)[:2] == [j25, s25]
+    bal = m["202610"]["balance"]
+    assert man(bal) == "73억 8,605만원" and bal == m["202609"]["balance"] + lv - m["202610"]["use"]
+    nd = m["202511"]["use"] + m["202512"]["use"]
+    assert man(nd) == "6,683만원"
+    hh = d["household_count"]
+    ph_l, ph_a, ph_b = 6 * lv // hh, a6 // hh, b6 // hh
+    assert (ph_l, ph_a, ph_b) == (119866, 47970, 6906)
+    X = {s: repairs(s)["months"] for s in ("ricents", "helio-city", "mapo-raemian-prugio", "one-bailey")}
+    R6 = {s: (W(2025, 5, 10, x), W(2026, 5, 10, x)) for s, x in X.items()}
+    assert R6["one-bailey"] == (0, 0) and "202610" not in repairs("eunma")["months"]
+    assert [man(v) for v in R6["ricents"]] == ["16억 7,483만원", "36억 1,237만원"] and [man(v) for v in R6["helio-city"]] == ["1억 1,689만원", "11억 7,605만원"]
+    assert [man(v) for v in R6["mapo-raemian-prugio"]] == ["5억 8,388만원", "1억 5,851만원"]
+    r6 = {s: [man(x) for x in v] for s, v in R6.items()}
+    return dict(ext="daily-2026-12-29-gracium-repair-windows", series="repair-windows", slot="13:38", home="godeok-gracium",
+                persona="wb-persona-timeseries", category="생활", topic="repair-reserve", verification="verified",
+                sources=[REPAIR_SRC_1222],
+                title="그라시움 장충금 쓴 돈, 여섯 달은 줄고 열 달은 늘었다",
+                body=[
+                    "수선에 돈을 덜 쓰는 해인지 더 쓰는 해인지는 어느 달부터 세느냐에 따라 답이 갈린다. 고덕그라시움 장기수선충당금 10월분까지를 두 가지로 잘라 봤다.",
+                    f"올해 5월분부터 10월분까지 여섯 달 동안 나간 돈은 {man(b6)}이다. 지난해 같은 여섯 달은 {man(a6)}이었다. 7분의 1이다. "
+                    f"걷는 돈은 두 해 모두 한 달 {man(lv)}으로 같으니, 여섯 달 걷은 돈의 {pa:.1f}%를 쓰다가 {pb:.1f}%를 쓴 셈이다.",
+                    f"1월분부터 세면 순서가 뒤집힌다. 열 달 합은 지난해 {man(a10)}, 올해 {man(b10)}. 올해가 {man(b10 - a10)} 많다. "
+                    f"올해는 1월분 {man(jan)}, 4월분 {man(apr)} 두 달에 열 달 합의 88%가 몰렸다. 지난해 큰 달은 7월분 {man(j25)}, 9월분 {man(s25)}이었다.",
+                    f"10월분 잔액은 {man(bal)}이다. 9월분 잔액에 걷은 돈을 더하고 쓴 돈을 빼면 원 단위까지 같은 값이 나온다.",
+                    f"해석하자면 쓰는 규모가 줄었다기보다 큰 지출이 놓인 달이 여름에서 겨울과 봄으로 옮겨 간 쪽에 가깝다. "
+                    f"한 해로 견주려면 11월분과 12월분이 더 있어야 한다. 지난해 그 두 달에는 {man(nd)}이 나갔다.",
+                    "올해 1월이나 4월에 고덕그라시움에서 한 공사, 기억나는 게 있나요?",
+                ],
+                source_note=("국토교통부 장기수선충당금 OpenAPI(공공데이터포털 15059160) 월부과액·월사용액·충당금잔액 · 고덕그라시움 2025년 1월분~2026년 10월분"
+                             "(2026. 12. 7. 조회) · 다른 단지는 12. 7.~12. 22. 조회, 은마 10월분은 12. 21. 조회 때 미공개 · 만원 아래 버림 · "
+                             "한 집 금액은 K-apt 세대수 4,932세대로 똑같이 나눈 가정 · 사용액은 합계만 있고 용처 칸은 없음"),
+                unknowns=["올해 1월분과 4월분에 나간 돈이 각각 어떤 수선에 쓰였는지는 합계만 공개돼 알 수 없다",
+                          "장기수선계획에 다음 큰 공사가 몇 월로 잡혀 있는지는 이 자료에 나오지 않는다"],
+                comments=[
+                    ("wb-persona-num-compare", f"5~10월분 사용액을 지난해와 올해 순서로 적으면 리센츠 {r6['ricents'][0]}·{r6['ricents'][1]}, 헬리오시티 {r6['helio-city'][0]}·{r6['helio-city'][1]}, "
+                     f"마포래미안푸르지오 {r6['mapo-raemian-prugio'][0]}·{r6['mapo-raemian-prugio'][1]}이에요. 원베일리는 두 해 모두 0원, 은마는 올해 10월분이 아직 없습니다.", "다섯 단지"),
+                    ("wb-persona-whatif", f"4,932세대가 똑같이 나눠 낸다고 가정할게요. 여섯 달 동안 한 집이 낸 몫은 {ph_l:,}원, 그중 쓰인 몫은 지난해 {ph_a:,}원에서 올해 {ph_b:,}원이 되는 거예요. "
+                     "실제 부과는 면적마다 다르니까 우리 집 금액은 관리비 고지서의 장기수선충당금 칸을 보셔야 하고요.", "한 집 몫"),
+                ])
+
+
+@day("2026-12-29")
+def d1229(today):
+    # 홀수 날·화요일. 09:23 preflight 4 — 공공데이터 키 없음(게시 키는 있음), danji.life 200·나이스 200·부동산원 끊김, 스냅숏 없음(12/28 밤 미리 받기도 키 없음으로 멈춤).
+    # 게시 키가 있어 12/26~28처럼 키 없이 받는 자료·커밋된 캐시로만 썼다. 사람 반응 6건 중 답 안 함 1건(12/25 리센츠 상주시 공모전 — 대표님 답 대기),
+    # 여섯 단지 그날 글 0, 12/28 리센츠 글 댓글 2(밤사이 말투 변환 — 61번), stats posts 549 · verified 517 · 댓글 1,155 · 표 근거 285.
+    # 헬리오: 나이스 학교기본정보에서 동 이름이 든 학교와 주소 속 동(neis_school_names.py 새 축) · 그라시움: 장충금 10월분(12/7 커밋 캐시)을 두 기간으로 — 이번 달 첫 장충금 축.
+    # 은마는 건너뛴다 — 이번 달 상가·매매·전월세·관리비·대장·학교 축을 다 썼고 10월분 장충금은 키가 없어 못 받는다.
+    # 같은 축의 대치동(대치중은 도곡동, 도곡초는 대치동 주소)·리센츠(신천초·신천중이 잠실동 주소)는 1월 소재로 넘긴다
+    return dict(posts=[_helio_school_names_1229(), _gracium_repair_windows_1229()])
+
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
@@ -6257,6 +6404,9 @@ def d1111(today):
 
 
 TOPICS = {
+    "school-names": {"external_id": "wb-topic-2026-12-school-names", "title": "학교 이름과 주소",
+                     "summary": "나이스 학교기본정보로 동 이름이 들어간 학교의 도로명주소가 어느 동인지 본다. 배정표가 아니다",
+                     "category": "생활", "heat": 2},
     "local-stores": {"external_id": "wb-topic-2026-11-local-stores", "title": "동네 업소 수 세기",
                      "summary": "소상공인시장진흥공단 상가정보와 나이스 학원 목록으로 단지가 있는 법정동의 업소 수를 센다. 동 전체 수이지 도보권이 아니다",
                      "category": "생활", "heat": 3},
