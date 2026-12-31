@@ -18,6 +18,10 @@
 
 reb.or.kr 은 이 환경에서 연결이 자주 끊긴다. 요청마다 재시도한다.
 
+PDF로 들이기(2026-12-31)
+  12/24부터 이 환경의 연결만 끊기고 사이트는 열려 있었다. 사람이 게시판에서 받은 원문 PDF를
+  `--import-pdf`로 들이면 같은 표 파서·같은 대조를 거친다. 글 번호(nttSn)를 모르면 게시판 주소를 출처로 둔다.
+
 실행:
   python3 scripts/reb_weekly.py                 # 게시판 앞 4쪽에서 새 발표를 찾아 저장
   python3 scripts/reb_weekly.py --sn 117921     # 특정 글
@@ -185,12 +189,25 @@ def save(sn, fname=None, pages=None):
     if pages is None:
         fname, pages = fetch(sn)
     rel = parse(fname, pages)
-    rel["source_url"] = INFO + sn
+    rel["source_url"] = INFO + sn if sn else BOARD
     rel["fetched_at"] = datetime.now(KST).strftime("%Y-%m-%d")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUT_DIR / f"{rel['published']}.json"
     path.write_text(json.dumps(rel, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return rel, path
+
+
+def pdf_pages(path):
+    """원문 PDF → 쪽별 줄. 뷰어 텍스트와 같은 모양(top 이 클수록 위)으로 맞춰 page_lines 에 넘긴다."""
+    import pdfplumber
+    pages = []
+    with pdfplumber.open(path) as pdf:
+        for pg in pdf.pages:
+            # 글꼴이 섞이면 같은 행도 글자 상자 높이가 다르다. 상자 가운데로 맞추고 폭을 넉넉히 둔다
+            items = [{"text": w["text"], "rect": [{"top": float(pg.height) - (w["top"] + w["bottom"]) / 2, "left": w["x0"]}]}
+                     for w in pg.extract_words(x_tolerance=1.5)]
+            pages.append(page_lines(items, tol=5))
+    return pages
 
 
 def load_all():
@@ -233,9 +250,16 @@ def main():
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--import-raw", metavar="DIR",
                     help="뷰어 텍스트 원본(JSON: nttSn·file·pages[항목 목록])을 따로 받아 둔 폴더에서 들인다")
+    ap.add_argument("--import-pdf", metavar="PDF", nargs="+", help="사람이 게시판에서 받은 원문 PDF를 들인다(--sn 을 같은 순서로 주면 글 번호도 남는다)")
     args = ap.parse_args()
 
-    if args.import_raw:
+    if args.import_pdf:
+        sns = args.sn or [None] * len(args.import_pdf)
+        assert len(sns) == len(args.import_pdf), "--sn 과 PDF 수가 다르다"
+        for sn, f in zip(sns, args.import_pdf):
+            rel, path = save(sn, Path(f).name, pdf_pages(f))
+            print(f"  {Path(f).name} → {path.relative_to(REPO)} (기준 {rel['reference_date']}, 주 {rel['weeks'][0]}~{rel['weeks'][-1]})", flush=True)
+    elif args.import_raw:
         for p in sorted(Path(args.import_raw).glob("*.json")):
             raw = json.loads(p.read_text(encoding="utf-8"))
             rel, path = save(str(raw["nttSn"]), raw["file"], [page_lines(x) for x in raw["pages"]])
