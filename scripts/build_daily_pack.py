@@ -6293,6 +6293,155 @@ def d1230(today):
     return dict(posts=[_onebailey_class_names_1230()])
 
 
+NEIS_MEAL_1231 = {"label": "나이스 교육정보 개방 포털 급식식단정보 (확인 2026. 12. 31.)",
+                  "url": "https://open.neis.go.kr/hub/mealServiceDietInfo?ATPT_OFCDC_SC_CODE=B10&SD_SCHUL_CODE=7130171&MLSV_YMD=20261231",
+                  "publisher": "교육부·시도교육청"}
+NEIS_ACA_1231 = {"label": "나이스 교육정보 개방 포털 학원교습소정보 (확인 2026. 12. 31.)",
+                 "url": "https://open.neis.go.kr/hub/acaInsTiInfo?ATPT_OFCDC_SC_CODE=B10&ADMST_ZONE_NM=%EA%B0%95%EB%82%A8%EA%B5%AC",
+                 "publisher": "교육부·시도교육청"}
+
+
+def _gracium_last_lunch_1231():
+    """12/31 그라시움 — K-apt 교육시설 칸 학교 14곳의 급식식단정보(neis_meals.py 새 축, 12/31 조회, 창 2026-12-21~2027-01-15).
+    12/31 식단이 있는 곳 여섯(고덕중·배재중·명일중·서울컨벤션고·배재고·한영고), 나머지 여덟 곳의 올해 마지막 식단은
+    초등 넷 12/23~24 · 광문고·상일여고 12/29 · 강동고·한영외고 12/30. 떡국·떡만둣국이 적힌 중·고등학교는 12. 28.~1. 6.(배재고도 같은 창)에 열 곳 중 다섯.
+    1. 4.(월) 서울컨벤션고 '양케이크', 12/29 광문고 '복받을거양케익' — 2027년(정미년) 때문인지는 식단표에 설명이 없어 unknowns 로.
+    12/23~24 케이크가 적힌 곳 14곳 중 11 — 숫자비교표 댓글. 팬 댓글은 K-apt 승강기 135·지하 전기차 충전 135.
+    생방송수다방 첫 글. 식단은 학교가 미리 올린 계획이라 실제와 다를 수 있다. 열량은 학교마다 적는 법이 달라 비교하지 않는다"""
+    d = json.loads((REPO / "data" / "school-meals" / "2026-12-31" / "godeok-gracium.json").read_text(encoding="utf-8"))
+    info = json.loads((REPO / "data" / "complex-info" / "godeok-gracium.json").read_text(encoding="utf-8"))
+    assert d["fetched_at"][:10] == "2026-12-31" and d["window"] == ["20261221", "20270115"]
+    S = {s["name"]: s for s in d["schools"]}
+    assert len(S) == 14 and all(s["gaps"] == [] and s["meals"] for s in S.values())
+    kinds = {k: [n for n, s in S.items() if s["kind"] == k] for k in ("초등학교", "중학교", "고등학교")}
+    assert {k: len(v) for k, v in kinds.items()} == {"초등학교": 4, "중학교": 3, "고등학교": 7}
+    day = lambda n, dt, meal="중식": next((m["dishes"] for m in S[n]["meals"] if m["date"] == dt and m["meal"] == meal), None)  # noqa: E731
+    clean = lambda ds: [x.rstrip("/@ ").strip() for x in ds]  # noqa: E731
+    lunch31 = [n for n in S if day(n, "20261231")]
+    assert sorted(lunch31) == sorted(["고덕중학교", "배재중학교", "명일중학교", "서울컨벤션고등학교", "배재고등학교", "한영고등학교"])
+    last26 = {n: max(m["date"] for m in s["meals"] if m["date"] <= "20261231") for n, s in S.items() if n not in lunch31}
+    assert len(last26) == 8 and {last26[n] for n in kinds["초등학교"]} == {"20261223", "20261224"}
+    assert {n: v for n, v in last26.items() if n not in kinds["초등학교"]} == {
+        "광문고등학교": "20261229", "상일여자고등학교": "20261229", "강동고등학교": "20261230", "한영외국어고등학교": "20261230"}
+    has = lambda n, dt, words, meal="중식": all(w in clean(day(n, dt, meal)) for w in words)  # noqa: E731
+    assert has("고덕중학교", "20261231", ["떡만둣국", "잡채", "오리고추장불고기", "식혜", "딸기"])
+    assert has("명일중학교", "20261231", ["토마토스파게티", "스틱피자", "다크체리블랙티"])
+    assert has("배재중학교", "20261231", ["계란버터간장볶음밥", "오미자체리에이드"])
+    assert has("서울컨벤션고등학교", "20261231", ["비빔막국수", "철판삼겹살구이"])
+    assert has("한영고등학교", "20261231", ["육개장", "붕어빵"])
+    assert has("배재고등학교", "20261231", ["소고기오색떡국"], "조식") and has("배재고등학교", "20261231", ["고기듬뿍설렁탕&소면"])
+    assert "복받을거양케익" in clean(day("광문고등학교", "20261229")) and "양케이크" in clean(day("서울컨벤션고등학교", "20270104"))
+    # 떡국·떡만둣국 — 12. 28.~1. 6.
+    tk = {}
+    for n in kinds["중학교"] + kinds["고등학교"]:
+        ds = sorted({m["date"] for m in S[n]["meals"] if "20261228" <= m["date"] <= "20270106" and any(re.search(r"떡국|떡만둣국", x) for x in m["dishes"])})
+        if ds:
+            tk[n] = ds
+    assert {n: v for n, v in tk.items() if n != "배재고등학교"} == {
+        "고덕중학교": ["20261231"], "광문고등학교": ["20261229"], "명일중학교": ["20270104"], "상일여자고등학교": ["20270104"]}
+    assert "20261231" in tk["배재고등학교"] and "20270104" in tk["배재고등학교"] and len(tk) == 5
+    # 케이크 — 12/23~24 (숫자비교표 댓글)
+    cake = [n for n, s in S.items() if any(m["date"] in ("20261223", "20261224") and any(re.search(r"케이크|케익", x) for x in m["dishes"]) for m in s["meals"])]
+    nocake = sorted(set(S) - set(cake))
+    assert len(cake) == 11 and nocake == sorted(["서울컨벤션고등학교", "배재고등학교", "한영고등학교"])
+    assert "산타마카롱" in clean(day("배재고등학교", "20261224", "조식")) and "핫초코" in clean(day("한영고등학교", "20261224")) and "소다포도" in clean(day("서울컨벤션고등학교", "20261224"))
+    assert info["elevator_count"] == info["ev_underground"] == 135 and info["fetched_at"][:10] == "2026-11-30"
+    assert date(2027, 1, 4).weekday() == 0
+    return dict(ext="daily-2026-12-31-gracium-last-lunch", series="school-meals", slot="11:17", home="godeok-gracium",
+                persona="wb-persona-live-chat", category="생활", topic="school-meals", verification="verified",
+                sources=[NEIS_MEAL_1231, KAPT_INFO_1130],
+                title="2026년 마지막 급식, 고덕중은 떡만둣국 명일중은 스파게티",
+                body=[
+                    "자, 올해 마지막 급식표 들어왔어요! 고덕그라시움 관리주체가 K-apt 교육시설 칸에 적어 둔 학교가 14곳이거든요. "
+                    "나이스 급식식단정보를 12월 31일 아침에 받아 보니, 이날 점심 식단이 올라온 학교가 여섯 곳입니다.",
+                    "고덕중부터 볼까요? 떡만둣국에 잡채, 오리고추장불고기, 식혜, 딸기까지 한 상이에요! 명일중은 방향을 확 틀어서 토마토스파게티와 스틱피자, 마실 것은 다크체리블랙티. "
+                    "배재중은 계란버터간장볶음밥에 오미자체리에이드, 서울컨벤션고는 비빔막국수와 철판삼겹살구이, 한영고는 육개장 옆에 붕어빵이 붙었네요. "
+                    "배재고는 조식도 올리는 학교라 아침에 소고기오색떡국, 점심에 설렁탕이에요.",
+                    "나머지 여덟 곳은 먼저 숟가락을 놓았어요. 초등학교 네 곳은 12월 23일과 24일, 광문고와 상일여고는 12월 29일, 강동고와 한영외고는 12월 30일이 올해 마지막 식단이고요. "
+                    "광문고 마지막 날 메뉴 이름이 뭐였게요? '복받을거양케익'이에요!",
+                    f"식단표 중계는 여기까지고, 이제부터는 제 감상이에요. 12. 28.부터 1. 6. 사이에 떡국이나 떡만둣국을 적은 중·고등학교가 열 곳 중 {len(tk)}곳이에요. "
+                    "고덕중과 광문고는 해가 가기 전에, 명일중과 상일여고는 새해 첫 급식인 1. 4.(월)에, 배재고는 양쪽 다. 새해 인사를 국그릇으로 먼저 하는 셈이죠. "
+                    "식단은 학교가 미리 올린 계획이라 실제로 나온 음식과는 다를 수 있어요.",
+                    "새해 첫날 아침 상에는 떡국이 오르나요, 떡만둣국이 오르나요?",
+                ],
+                source_note=("나이스 교육정보 개방 포털 급식식단정보(mealServiceDietInfo), 서울특별시교육청 · 2026. 12. 31. 조회 · 기간 2026. 12. 21.~2027. 1. 15. · "
+                             "학교는 K-apt 기본정보 교육시설 칸(2026. 11. 30. 조회, 관리주체 기입)의 이름, 배정 학교 아님 · 요리명은 학교가 적은 표기 그대로(알레르기 번호 등 기호만 뗌) · "
+                             "식단은 학교가 미리 올린 계획"),
+                unknowns=["서울컨벤션고 1. 4. 식단의 '양케이크'가 2027년 양띠 해를 뜻하는 이름인지는 식단표에 설명이 없다",
+                          "14곳 학교에 그라시움에서 다니는 아이가 각각 몇 명인지는 급식 자료에 나오지 않는다"],
+                comments=[
+                    ("wb-persona-fan-gracium", "올해 마지막 응원봉은 숫자 맞춤으로 흔들어요! K-apt에 승강기가 135대, 지하 전기차 충전기도 135대로 적혀 있거든요. "
+                     "칸 두 개가 똑같은 숫자로 나란히 선 걸 보니 괜히 신나서 한 번 더 흔들고 새해로 넘어갑니다!", "135와 135"),
+                    ("wb-persona-num-compare", f"크리스마스 앞 이틀(12월 23~24일) 식단에 케이크를 적은 학교는 14곳 중 {len(cake)}곳. "
+                     "빠진 셋은 서울컨벤션고·배재고·한영고입니다. 대신 24일에 배재고는 산타마카롱, 한영고는 핫초코, 서울컨벤션고는 소다포도.", "케이크"),
+                ])
+
+
+def _eunma_academies_1231():
+    """12/31 은마 — 나이스 학원교습소정보 강남구 총수·분야별, 11/8 대 12/31(neis_academy.py, 키 없이 list_total_count).
+    총수 3,444 → 3,439(−5). 종합(대) 185→192 · 예능(대) 569→573 · 국제화 253→254 오르고, 직업기술 133→128 · 기타(대) 120→116 · 입시 1,934→1,931 ·
+    독서실 75→72 · 인문사회(대) 29→28 · 기예(대) 144→143 내림, 정보 2 그대로. 서울 25개 구(12/31) 총수 25,442 · 독서실 402.
+    두 시점뿐이라 추세로 쓰지 않고, 휴원·폐원 포함 여부를 모른다. 구 단위라 대치동 몫이 없다. 11/11 은마 글(대치동 독서실·스터디카페 151 대 강남구 독서실 75)의 뒤 숫자를 다시 잰 것"""
+    rd = lambda p: json.loads((REPO / "data" / "academies" / p).read_text(encoding="utf-8"))  # noqa: E731
+    a, b = rd("2026-11-08/강남구.json"), rd("2026-12-31/강남구.json")
+    assert (a["checked_at"], b["checked_at"]) == ("2026-11-08", "2026-12-31") and (date(2026, 12, 31) - date(2026, 11, 8)).days == 53
+    A, Bm = a["by_realm"], b["by_realm"]
+    assert (a["total"], b["total"]) == (3444, 3439) and set(A) == set(Bm) and len(A) == 10
+    df = {k: Bm[k] - A[k] for k in A}
+    assert df == {"입시.검정 및 보습": -3, "예능(대)": 4, "국제화": 1, "독서실": -3, "종합(대)": 7, "직업기술": -5, "인문사회(대)": -1, "기타(대)": -4, "정보": 0, "기예(대)": -1}
+    up, dn = [k for k in df if df[k] > 0], [k for k in df if df[k] < 0]
+    assert (len(up), len(dn), sum(df[k] for k in up), sum(df[k] for k in dn)) == (3, 6, 12, -17)
+    assert (A["종합(대)"], Bm["종합(대)"], A["예능(대)"], Bm["예능(대)"], A["직업기술"], Bm["직업기술"], A["독서실"], Bm["독서실"]) == (185, 192, 569, 573, 133, 128, 75, 72)
+    g0, g1 = rd("seoul-25gu-2026-11-09.json"), rd("seoul-25gu-2026-12-31.json")
+    assert g1["checked_at"] == "2026-12-31" and len(g1["by_gu"]) == 25
+    s0, s1 = sum(v["total"] for v in g0["by_gu"].values()), sum(v["total"] for v in g1["by_gu"].values())
+    r1 = {g: v["독서실"] for g, v in g1["by_gu"].items()}
+    assert (s0, s1, sum(r1.values()), r1["강남구"], g1["by_gu"]["강남구"]["total"]) == (25458, 25442, 402, 72, 3439)
+    shT, shR = 3439 / s1 * 100, 72 / 402 * 100
+    assert (round(shT, 1), round(shR, 1)) == (13.5, 17.9)
+    top = sorted(r1.items(), key=lambda x: -x[1])[:3]
+    assert top == [("강남구", 72), ("양천구", 45), ("송파구", 37)]
+    # 다른 구 — 숫자비교표 댓글
+    sc0, sc1, sp0, sp1 = (rd(f"{x}/{g}.json") for g, x in (("서초구", "2026-11-08"), ("서초구", "2026-12-31"), ("송파구", "2026-11-08"), ("송파구", "2026-12-31")))
+    assert (sc0["total"], sc1["total"], sp0["total"], sp1["total"]) == (1841, 1854, 1982, 1974)
+    assert (sc0["by_realm"]["입시.검정 및 보습"], sc1["by_realm"]["입시.검정 및 보습"]) == (927, 941)
+    assert (sc0["by_realm"]["독서실"], sc1["by_realm"]["독서실"], sp0["by_realm"]["독서실"], sp1["by_realm"]["독서실"]) == (16, 14, 37, 37)
+    info = json.loads((REPO / "data" / "complex-info" / "eunma.json").read_text(encoding="utf-8"))
+    assert (info["staff_manage"], info["staff_security"], info["staff_clean"], info["staff_total"]) == (35, 94, 46, 175) and info["fetched_at"][:10] == "2026-11-30"
+    return dict(ext="daily-2026-12-31-eunma-academies", series="academies", slot="13:38", home="eunma",
+                persona="INF-009", category="생활", topic="academies", verification="verified",
+                sources=[NEIS_ACA_1231],
+                title="강남구 독서실 75곳에서 72곳, '종합' 칸은 7곳 늘었다",
+                body=[
+                    f"강남구 학원 숫자는 겉으로는 거의 멈춰 있습니다. 나이스에 등록된 강남구 학원·교습소가 11월 8일에 {a['total']:,}곳, 12월 31일에 {b['total']:,}곳이었습니다. 53일 사이 다섯 곳 차이죠.",
+                    "분야별로 열어 보면 더 움직였습니다. '종합(대)'가 185곳에서 192곳으로 일곱 곳, '예능(대)'가 569곳에서 573곳으로 네 곳 늘었습니다. "
+                    "반대로 직업기술은 133곳에서 128곳이 됐고, 독서실은 75곳에서 72곳으로 세 곳 줄었습니다. 가장 큰 칸인 '입시.검정 및 보습'은 1,934곳에서 1,931곳, 역시 세 곳 차이죠.",
+                    "독서실을 따로 꺼낸 데는 이유가 있습니다. 12월 31일 현재 서울 25개 구에 등록된 독서실 402곳 가운데 72곳, 17.9%가 강남구에 있습니다. "
+                    "학원·교습소 전체에서 강남구가 차지하는 몫은 13.5%니까, 독서실 쪽으로 더 몰려 있는 구인 셈이죠. 두 번째로 많은 양천구는 45곳입니다.",
+                    "등록 자료로 확인한 건 여기까지고, 제 해석은 '총수보다 칸을 보자'입니다. 늘어난 쪽을 더하면 열두 곳, 줄어든 쪽을 더하면 열일곱 곳인데 합쳐 놓으면 다섯 곳 차이로만 보이니까요. "
+                    "다만 두 번 잰 값이라 흐름이라고 부르기엔 이릅니다. 휴원이나 폐원한 곳이 총수에 섞여 있는지도 이 자료로는 갈리지 않고, 구 단위 숫자라 은마가 있는 대치동 몫은 따로 나오지 않습니다.",
+                    "올겨울 은마 근처에서 간판을 내린 독서실이 있었나요?",
+                ],
+                source_note=("나이스 교육정보 개방 포털 학원교습소정보(acaInsTiInfo), 서울특별시교육청 · 2026. 11. 8.과 2026. 12. 31. 조회한 강남구 등록 총수와 분야별 수 · "
+                             "서울 25개 구 합계는 2026. 12. 31. 조회 · 등록 상태(개원·휴원·폐원) 구분 없음 · 분야 이름은 나이스 표기 그대로 · 스터디카페는 이 자료에 따로 분류돼 있지 않음"),
+                unknowns=["줄어든 독서실 세 곳이 문을 닫은 것인지 등록만 정리된 것인지는 나이스 총수에 나오지 않는다",
+                          "강남구 독서실 72곳 가운데 대치동에 몇 곳이 있는지는 이번에 받은 구 단위 숫자로 알 수 없다"],
+                comments=[
+                    ("wb-persona-num-compare", "같은 두 날짜로 옆 구도 재 봤습니다. 서초구 1,841곳 → 1,854곳, 입시·검정 및 보습이 927곳에서 941곳으로 늘어난 몫이 큽니다. "
+                     "송파구는 1,982곳 → 1,974곳. 독서실은 서초구 16곳 → 14곳, 송파구 37곳 그대로.", "옆 구"),
+                    ("wb-persona-fan-eunma", "한 해의 마지막 날, 은마만세는 사람 숫자를 자랑합니다! K-apt에 적힌 은마 관리 인원이 35명, 경비 94명, 청소 46명, 모두 175명입니다. "
+                     "28개 동 곳곳에서 일하는 그 175명에게 만세!", "175명"),
+                ])
+
+
+@day("2026-12-31")
+def d1231(today):
+    # 홀수 날·목요일. 09:23 preflight 4 — 공공데이터 키 없음(게시 키는 있음), danji.life 200·나이스 200·부동산원 끊김, 스냅숏 없음(12/30 밤 미리 받기도 키 없음으로 멈춤).
+    # 사람 반응 6건 중 답 안 함 1건(리센츠 상주시 공모전 글 1585, 대표님 답 대기), 여섯 단지 그날 글 0, 12/30 22:55 리센츠에 서버 최고가 토론 스레드 1편,
+    # stats posts 553 · verified 521 · 댓글 1,161 · 표 근거 285. 헬리오는 건너뛴다 — 이번 달 축을 다 썼고 교육시설 칸이 비어 있다. 15:41 장부 회차는 은마·그라시움이 아닌 단지로
+    return dict(posts=[_gracium_last_lunch_1231(), _eunma_academies_1231()])
+
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
@@ -6560,6 +6709,12 @@ def d1111(today):
 
 
 TOPICS = {
+    "school-meals": {"external_id": "wb-topic-2026-12-school-meals", "title": "급식표 읽기",
+                     "summary": "나이스 급식식단정보로 K-apt 교육시설 칸에 적힌 학교의 식단을 본다. 학교가 미리 올린 계획이고 배정표가 아니다",
+                     "category": "생활", "heat": 3},
+    "academies": {"external_id": "wb-topic-2026-12-academies", "title": "구별 학원·교습소 등록 수",
+                  "summary": "나이스 학원교습소정보의 구별 총수와 분야별 수를 날짜를 달리해 다시 센다. 휴원·폐원 구분이 없는 등록 수다",
+                  "category": "생활", "heat": 2},
     "school-classes": {"external_id": "wb-topic-2026-12-school-classes", "title": "학급 목록 읽기",
                        "summary": "나이스 학급정보로 K-apt 교육시설 칸에 적힌 학교의 반 이름과 학급 수를 본다. 배정표가 아니고 학교 서열도 다루지 않는다",
                        "category": "생활", "heat": 2},
