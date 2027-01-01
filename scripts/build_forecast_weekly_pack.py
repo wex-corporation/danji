@@ -30,7 +30,7 @@ import build_forecast_backfill_pack as B  # noqa: E402
 import forecast_engine as E  # noqa: E402
 from quality_audit import (AI_COMMENT_ASK, BANNED, EXPERIENCE_TONE, OWN_HOME, RELATIVE_TIME,  # noqa: E402
                            STYLE_MONO, TRANSITION, has_batchim, josa_errors, mono_run,
-                           style_issues)
+                           style_issues, later_dates)
 
 REPO = B.REPO
 KST = timezone(timedelta(hours=9))
@@ -892,9 +892,8 @@ def validate(pack):
     day = x["published_at"][:10]
     if x["published_at"] < pack["_embargo"]:
         errs.append("보도 시각 전 게시")
-    for m in B.DATE_IN_TEXT.finditer(text):
-        if f"2026-{int(m.group(1)):02d}-{int(m.group(2)):02d}" > day:
-            errs.append(f"글 날짜 이후 날짜 '{m.group()}'")
+    for v in later_dates(text, day):
+        errs.append(f"글 날짜 이후 날짜 '{v}'")
     for word in B.BAN_STEER + B.BAN_JUDGE + B.BAN_VAGUE + [v for vs in BANNED.values() for v in vs]:
         if word in text:
             errs.append(f"금지 표현 '{word}'")

@@ -78,6 +78,33 @@ RELATIVE_TIME = re.compile(r"오늘|어제|이번 주|지난주|이번 달|최�
 # 서버 기준(10/31 서버 답변, 서버 저장소 docs/AGENT_INTEGRATION.md): 요구 어미가 붙은 독자 행동 요청과
 # "다음 글에서 다루/알아보겠습니다"류 약속 문장을 걷어내고 남는 말이 8자 미만이면 거절. 아래는 그보다 넓게 잡는다
 AI_COMMENT_ASK = re.compile(r"남겨\s?주|알려\s?주|적어\s?주|댓글로|제보|준비할게|덧붙이겠|이어서 적겠|다음 (주 )?글")
+# 글 날짜 이후 날짜 검사(하루치·장부 생성기가 같이 쓴다). 2027-01-01에 고쳤다 — 전에는 연도를 2026으로 박아 둬서
+# 2027년 글은 'M월 D일'이 무엇이든 전부 통과했다
+DATE_KO = re.compile(r"(?:(20\d\d)년(?:은|엔|에는|의|에)? )?(\d{1,2})월 (\d{1,2})일")
+DATE_PAST_WORD = re.compile(r"(그해|이듬해|지난해|작년|같은 해)(에|엔|의)? $")
+
+
+def later_dates(text, d):
+    """text 에서 글 날짜 d(YYYY-MM-DD) 뒤의 'M월 D일'을 돌려준다.
+    연도가 붙어 있으면 그 연도로, 없으면 글과 같은 해로 읽는다. 반년 넘게 뒤로 읽히면(1월 글의 '12월 30일') 지난해로 본다.
+    바로 앞에 '그해'·'지난해' 같은 말이 있으면 지난 날짜로 본다"""
+    base, out = datetime.strptime(d, "%Y-%m-%d").date(), []
+    for m in DATE_KO.finditer(text):
+        if not m.group(1) and DATE_PAST_WORD.search(text[:m.start()]):
+            continue
+        y = int(m.group(1)) if m.group(1) else base.year
+        try:
+            t = base.replace(year=y, month=int(m.group(2)), day=int(m.group(3)))
+        except ValueError:
+            out.append(m.group())
+            continue
+        if not m.group(1) and (t - base).days > 180:
+            continue
+        if t > base:
+            out.append(m.group())
+    return out
+
+
 MONO_RUN = 8          # '~니다.' 문말이 이만큼 연속되면 단조
 
 # ── 문체 경고 W9~W13 (docs/writing-style.md). 2026-10-31 라이브 212편을 재서 넣었다 ──

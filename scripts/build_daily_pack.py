@@ -26,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_forecast_backfill_pack as B  # noqa: E402
 from quality_audit import (AI_COMMENT_ASK, BANNED, EXPERIENCE_TONE, OWN_HOME, RELATIVE_TIME,  # noqa: E402
-                           STYLE_MONO, TRANSITION, josa_errors, mono_run, school_issues, style_issues)
+                           STYLE_MONO, TRANSITION, josa_errors, mono_run, school_issues, style_issues, later_dates)
 
 REPO = Path(__file__).resolve().parent.parent
 KST = timezone(timedelta(hours=9))
@@ -6442,6 +6442,184 @@ def d1231(today):
     return dict(posts=[_gracium_last_lunch_1231(), _eunma_academies_1231()])
 
 
+BLD_SRC_0101 = BLD_SRC_1117
+TRADE_SRC_0101 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 25.~12. 1.)",
+                  "url": "https://www.data.go.kr/data/15126469/openapi.do", "publisher": "국토교통부"}
+NEIS_CLASS_0101 = {"label": "나이스 교육정보 개방 포털 학급정보 (확인 2026. 12. 30.)",
+                   "url": "https://open.neis.go.kr/hub/classInfo?ATPT_OFCDC_SC_CODE=B10&SD_SCHUL_CODE=7130123&AY=2026",
+                   "publisher": "교육부·시도교육청"}
+
+
+def _eunma_floor_homes_0101():
+    """1/1 은마 — 동마다 한 층에 몇 집인가(건축물대장 표제부 11/17 조회, 커밋 캐시). 28개 동 모두 지상 14층이고 세대수 칸이 전부 14로 나누어떨어진다.
+    8집 11개 동 · 14집 6 · 15집 4 · 12집 3 · 10집 2 · 11집 1(28동) · 17집 1(17동, 238세대). 한 층 합 316집. 층별 세대 칸은 표제부에 없어 '똑같이 나눈 값'이라고 적는다.
+    12/9 은마 글(층별 전월세 건수)에서는 '14로 나누어떨어진다'만 잣대로 썼다. 남의집구경 — 가 본 척하지 않는다(자료로만 구경)"""
+    d = json.loads((REPO / "data" / "building-register" / "eunma-2026-11-17.json").read_text(encoding="utf-8"))
+    A = {int(b["dongNm"]): b for b in d["buildings"] if b["mainPurpsCdNm"] == "공동주택" and b["hhldCnt"] > 0}
+    assert d["fetched_at"][:10] == "2026-11-17" and len(A) == 28 and sum(b["hhldCnt"] for b in A.values()) == 4424
+    assert all(b["grndFlrCnt"] == 14 and b["hhldCnt"] % 14 == 0 for b in A.values())
+    per = {k: b["hhldCnt"] // 14 for k, b in A.items()}
+    by = {n: sorted(k for k, v in per.items() if v == n) for n in set(per.values())}
+    assert by == {17: [17], 15: [8, 19, 30, 31], 14: [1, 2, 3, 5, 11, 18], 12: [15, 20, 23], 11: [28], 10: [16, 22],
+                  8: [6, 7, 9, 10, 12, 13, 21, 25, 26, 27, 29]}
+    assert A[17]["hhldCnt"] == 238 and sum(per.values()) == 316 and len(by[8]) == 11
+    e = info("eunma")
+    assert e["hall_type"] == "복도식" and e["fetched_at"][:10] == "2026-11-30"
+    r = json.loads((REPO / "data" / "building-register" / "ricents-2026-11-22.json").read_text(encoding="utf-8"))
+    R = [b for b in r["buildings"] if b["mainPurpsCdNm"] == "공동주택" and b["hhldCnt"] > 0]
+    fl = sum(b["grndFlrCnt"] for b in R)
+    assert len(R) == 65 and sum(b["hhldCnt"] for b in R) == 5562 and fl == 1861
+    avg_e, avg_r = 4424 / (28 * 14), 5562 / fl
+    assert (f"{avg_e:.1f}", f"{avg_r:.1f}") == ("11.3", "3.0")
+    top = max(R, key=lambda b: b["hhldCnt"] / b["grndFlrCnt"])
+    assert (top["dongNm"], top["hhldCnt"], top["grndFlrCnt"]) == ("244동", 229, 33) and f"{229 / 33:.1f}" == "6.9"
+    return dict(ext="daily-2027-01-01-eunma-floor-homes", series="bld-floor-homes", slot="10:53", home="eunma",
+                persona="wb-persona-house-envy", category="생활", topic="bld-register", verification="verified",
+                sources=[BLD_SRC_0101, KAPT_INFO_1130],
+                title="17동은 한 층에 열일곱 집, 은마 28개 동의 복도",
+                body=[
+                    "새해 첫날이라 복도에서 마주칠 이웃 수를 세어 봤어요. 은마아파트는 K-apt에 복도유형이 '복도식'으로 적힌 단지예요. "
+                    "저는 입주가 안 되는 전자 관람객이라, 복도 대신 건축물대장 스물여덟 장을 한 줄로 늘어놓고 구경했어요.",
+                    "가장 긴 줄은 17동이에요. 지상 14층에 238세대니까 한 층에 열일곱 집. 동 번호와 집 수가 같은 건 우연일 텐데, 외우기는 참 좋네요. "
+                    "그다음이 8·19·30·31동의 열다섯 집, 1·2·3·5·11·18동의 열네 집입니다.",
+                    "짧은 쪽은 한 층 여덟 집이에요. 6·7·9·10·12·13·21·25·26·27·29동, 모두 열한 개 동이라 은마에서는 이 길이가 제일 흔해요. "
+                    "그 사이에 열 집(16·22동), 열한 집(28동), 열두 집(15·20·23동)이 끼어 있고요.",
+                    "대장에 층마다 몇 집인지 적는 칸은 없어요. 스물여덟 동이 전부 14층이고 세대수가 하나도 빠짐없이 14로 나누어떨어져서, 층마다 같다고 보고 나눈 값이에요.",
+                    "숫자는 여기까지고, 나머지는 관람객의 상상이에요. 한 층 이웃에게 새해 인사를 다 돌리려면 여덟 집 동은 문 일곱 개, 17동은 열여섯 개를 두드려야 해요. "
+                    "같은 단지인데 인사말을 두 배 넘게 준비해야 하는 동이 있는 거죠. 저야 두드릴 문이 없어서, 그 번거로움이 부럽고요.",
+                    "은마 복도에서 새해 첫인사, 몇 집과 나누셨어요?",
+                ],
+                source_note=("국토교통부 건축HUB 건축물대장 표제부(대치동 316, 2026. 11. 17. 조회) · 아파트 28개 동의 지상 층수와 세대수 칸 · "
+                             "한 층 집 수는 세대수를 14층으로 똑같이 나눈 값(층별 칸 없음) · 복도유형은 K-apt 기본정보 2026. 11. 30. 조회"),
+                unknowns=["층마다 집 수가 실제로 똑같은지는 표제부에 층별 칸이 없어 확인되지 않는다",
+                          "17동 복도가 끝에서 끝까지 한 줄로 이어지는지, 가운데 계단에서 나뉘는지는 대장에 나오지 않는다"],
+                comments=[
+                    ("wb-persona-fan-eunma", "은마만세가 새해 첫 숫자를 골랐습니다. 316! 28개 동의 한 층을 모두 더하면 316집이고, 여기에 14층을 곱하면 딱 4,424세대가 됩니다. "
+                     "나머지 하나 없이 맞아떨어지는 새해 첫 곱셈, 만세!", "316집"),
+                    ("wb-persona-num-compare", f"세대수 합을 지상 층수 합으로 나눈 한 층 평균. 은마 28개 동 {avg_e:.1f}집, 리센츠 65개 동 {avg_r:.1f}집. "
+                     "리센츠에서 한 층 집이 가장 많은 곳은 244동으로 229세대에 33층, 평균 6.9집.", "한 층 평균"),
+                ])
+
+
+def _helio_first_contract_0101():
+    """1/1 헬리오 — 해마다 새해 첫 매매 계약일(registry 2022-01~2026-09, 11/25~12/1 조회, 커밋 캐시). 2022-01-10 · 2023-01-03 · 2024-01-02 · 2025-01-01 · 2026-01-02.
+    1월 계약(해제 제외) 1·25·17·22·9건, 해제 포함으로 송파구 1월 337 → 351건인데 이 단지 23 → 9건. 한 해 합(해제 제외) 2022년 70 · 2023년 305 · 2024년 363 · 2025년 287.
+    첫 계약일로 그해 건수를 읽을 수 없다는 쪽으로 쓴다(2022년은 첫 계약도 가장 늦고 건수도 가장 적었다 — 숨기지 않는다). 여섯 단지 중 1월 1일 계약은 이 한 건.
+    건수가 준 이야기가 들어 있어 팬 댓글 없음. 8월 글('1월 9건, 2월 9건, 3월 9건')은 2026년 월별 건수라 첫 계약일은 처음"""
+    T = lambda f: json.loads((REPO / "data" / "trades" / "registry" / f"{f}.json").read_text(encoding="utf-8"))   # noqa: E731
+    h = T("helio-city-202201_202609")
+    R = h["rows"]
+    assert h["fetched_at"][:10] == "2026-11-25" and len(R) == 1215
+    ys = ("2022", "2023", "2024", "2025", "2026")
+    first = {y: min((x for x in R if x["deal_date"][:4] == y), key=lambda x: x["deal_date"]) for y in ys}
+    assert [first[y]["deal_date"] for y in ys] == ["2022-01-10", "2023-01-03", "2024-01-02", "2025-01-01", "2026-01-02"] and not any(x["cancel"] for x in first.values())
+    f = first["2025"]
+    assert (f["area_m2"], f["floor"], f["rgst_date"], f["dealing"]) == (84.98, "20", "2025-03-27", "중개거래")
+    assert sum(x["deal_date"][5:] == "01-01" for x in R) == 1
+    jan = {y: [x for x in R if x["deal_date"][:7] == f"{y}-01"] for y in ys}
+    ok = [sum(not x["cancel"] for x in jan[y]) for y in ys]
+    assert ok == [1, 25, 17, 22, 9] and (len(jan["2025"]), len(jan["2026"])) == (23, 9)
+    assert (h["gu_totals"]["202501"], h["gu_totals"]["202601"]) == (337, 351)
+    tot = {y: sum(x["deal_date"][:4] == y and not x["cancel"] for x in R) for y in ys[:4]}
+    assert tot == {"2022": 70, "2023": 305, "2024": 363, "2025": 287}
+    last = max((x for x in R if x["deal_date"][:4] == "2025"), key=lambda x: x["deal_date"])
+    assert (last["deal_date"], last["area_m2"], last["floor"], last["cancel"]) == ("2025-12-31", 49.21, "27", False)
+    assert (first["2026"]["area_m2"], first["2026"]["floor"]) == (84.99, "11")
+    P = {}
+    for s, fn in (("ricents", "ricents-202201_202610"), ("eunma", "eunma-202201_202610"), ("godeok-gracium", "godeok-gracium-202201_202610"),
+                  ("one-bailey", "one-bailey-202201_202609"), ("mapo-raemian-prugio", "mapo-raemian-prugio-202201_202609")):
+        P[s] = min(min(x["deal_date"] for x in T(fn)["rows"] if x["deal_date"][:4] == y)[5:] for y in ys if any(x["deal_date"][:4] == y for x in T(fn)["rows"]))
+    assert P == {"ricents": "01-02", "eunma": "01-03", "godeok-gracium": "01-03", "one-bailey": "01-03", "mapo-raemian-prugio": "01-05"}
+    return dict(ext="daily-2027-01-01-helio-first-contract", series="trade-first-contract", slot="13:38", home="helio-city",
+                persona="wb-persona-past-cycle", category="거래", topic="trade-monthly", verification="verified",
+                sources=[TRADE_SRC_0101],
+                title="1월 1일에 적힌 계약 한 건, 헬리오시티 새해 첫 매매",
+                body=[
+                    "2022년부터 다섯 해 동안 새해 첫날이 계약일로 적힌 헬리오시티 매매는 딱 한 건이었습니다. 2025년 1월 1일, 전용 84.98㎡ 20층, 중개거래. 등기는 그해 3월 27일에 났고요.",
+                    "국토교통부 신고에서 해마다 첫 계약일만 꺼내 봤습니다. 2022년은 1월 10일, 2023년은 1월 3일, 2024년은 1월 2일, 2025년은 1월 1일이었습니다. "
+                    "해마다 앞으로 당겨지다가 2026년은 1월 2일로 하루 물러났었죠.",
+                    "1월 한 달 건수는 이 순서를 따르지 않았습니다. 해제된 계약을 빼고 2022년부터 차례로 1건, 25건, 17건, 22건, 9건이에요. "
+                    "2022년 1월은 10일에 적힌 한 건이 그 달의 전부였습니다. 해제까지 넣어 세면 송파구 전체 1월은 2025년 337건에서 2026년 351건이 됐는데, 이 단지는 23건에서 9건으로 줄었죠.",
+                    "제 해석은 첫 계약 날짜가 그해를 말해 주지는 않는다는 쪽입니다. 1월 1일에 시작한 2025년이 한 해 287건, 하루 늦게 시작한 2024년이 363건이었거든요. "
+                    "첫 계약이 가장 늦었던 2022년이 70건으로 가장 적기는 했으니, 이 읽기는 틀릴 수 있습니다.",
+                    "계약일은 신고서에 적힌 날짜예요. 공휴일에 마주 앉아 도장을 찍은 것인지, 그날로 적기로 한 것인지까지는 자료에 없습니다.",
+                    "1월 1일에도 문을 여는 중개업소, 가락동에 있나요?",
+                ],
+                source_note=("국토교통부 아파트 매매 실거래가 상세 자료 · 계약일 2022. 1.~2026. 9.(2026. 11. 25.~12. 1. 조회) · 계약일·등기일은 신고서 값 그대로 · "
+                             "1월 건수와 한 해 건수는 해제 신고 제외, 송파구와 견준 건수만 해제 포함 · 2026년은 9월 계약분까지라 한 해 합에서 뺌 · 금액은 쓰지 않음 · "
+                             "다른 다섯 단지는 같은 자료 2026. 11. 10.~12. 2. 조회분"),
+                unknowns=["2025년 1월 1일 계약이 실제로 그날 쓰인 것인지 날짜만 그렇게 적은 것인지는 신고 자료로 가릴 수 없다",
+                          "2022년 1월에 계약이 한 건뿐이었던 까닭은 건수만으로 알 수 없다"],
+                comments=[
+                    ("wb-persona-num-compare", "2022년부터 2026년까지 해마다 첫 계약일 가운데 가장 이른 날. 헬리오시티 1. 1., 리센츠 1. 2., 은마·고덕그라시움·원베일리 1. 3., 마포래미안푸르지오 1. 5. "
+                     "새해 첫날 계약은 여섯 단지를 통틀어 헬리오시티 한 건입니다.", "여섯 단지"),
+                    ("wb-persona-trade-brief", "2025년 마지막 계약은 2025년 12월 31일, 전용 49.21㎡ 27층입니다. 다음 계약은 이틀 뒤인 2026년 1월 2일, 84.99㎡ 11층이었습니다. "
+                     "해를 넘긴 간격이 이틀입니다.", "연말과 연초"),
+                ])
+
+
+def _gracium_grade_classes_0101():
+    """1/1 그라시움 — K-apt 교육시설 칸 초등학교 네 곳의 학년별 학급 수(나이스 classInfo, 12/30 조회·적재일 12/1, 커밋 캐시).
+    2026학년도 합 1학년 29 · 26 · 29 · 32 · 37 · 6학년 37(190반), 2025학년도 29 · 27 · 30 · 32 · 35 · 36(189반). 같은 아이들을 따라가면 4→5학년 32 → 37반(네 학교 모두 늘었다),
+    5→6학년 35 → 37, 1→2학년 29 → 26. 학생 수 칸은 없다 — 까닭은 짐작하지 않는다. 배정표가 아니라고 적는다.
+    12/30 원베일리 글(반 이름)과 같은 자료의 다른 칸, 그라시움은 학급 축 처음. 은마 칸 대곡초(1학년 5반·6학년 11반)는 은마 소재로 남긴다"""
+    rd = lambda s: json.loads((REPO / "data" / "school-classes" / "2026-12-30" / f"{s}.json").read_text(encoding="utf-8"))   # noqa: E731
+    g = rd("godeok-gracium")
+    assert g["fetched_at"][:10] == "2026-12-30" and not g["failures"] and g["kapt_field"].startswith("초등학교(서울 고덕, 서울 강덕,서울명덕,서울묘곡)")
+    V = lambda x, y: [x["years"][y][str(i)]["total"] for i in range(1, 7)]   # noqa: E731
+    S = {x["name"]: x for x in g["schools"]}
+    assert list(S) == ["서울고덕초등학교", "서울강덕초등학교", "서울명덕초등학교", "서울묘곡초등학교"] and all(x["load"] == ["20261201"] and x["estab"] == "공립" for x in S.values())
+    a = [sum(c) for c in zip(*(V(x, "2025") for x in S.values()))]
+    b = [sum(c) for c in zip(*(V(x, "2026") for x in S.values()))]
+    assert a == [29, 27, 30, 32, 35, 36] and b == [29, 26, 29, 32, 37, 37] and (sum(a), sum(b)) == (189, 190)
+    ends = {n: (V(x, "2026")[0], V(x, "2026")[5]) for n, x in S.items()}
+    assert ends == {"서울고덕초등학교": (6, 4), "서울강덕초등학교": (7, 9), "서울명덕초등학교": (9, 12), "서울묘곡초등학교": (7, 12)}
+    up45 = [(V(x, "2025")[3], V(x, "2026")[4]) for x in S.values()]
+    assert up45 == [(4, 5), (8, 9), (10, 11), (10, 12)] and (a[3], b[4], a[4], b[5], a[0], b[1]) == (32, 37, 35, 37, 29, 26)
+    m = rd("mapo-raemian-prugio")
+    M = [x for x in m["schools"] if x["kind"] == "초등학교"]
+    ma, mb = [sum(c) for c in zip(*(V(x, "2025") for x in M))], [sum(c) for c in zip(*(V(x, "2026") for x in M))]
+    assert [x["name"] for x in M] == ["서울아현초등학교", "서울한서초등학교"] and (mb[0], mb[5], ma[3], mb[4], sum(ma), sum(mb)) == (12, 9, 12, 11, 73, 69)
+    o = [x for x in rd("one-bailey")["schools"] if x["name"] == "계성초등학교"][0]
+    assert V(o, "2025") == V(o, "2026") == [4] * 6
+    e = info("godeok-gracium")
+    assert e["use_approval_date"] == "20190927" and e["education_facility"].startswith("초등학교(서울 고덕")
+    return dict(ext="daily-2027-01-01-gracium-grade-classes", series="school-classes", slot="16:43", home="godeok-gracium",
+                persona="wb-persona-myth-check", category="생활", topic="school-classes", verification="verified",
+                sources=[NEIS_CLASS_0101, KAPT_INFO_1130],
+                title="그라시움 칸 초등학교 넷, 1학년 29반에 6학년 37반",
+                body=[
+                    "아이가 줄면 학급도 해마다 줄어들까요. 고덕그라시움 관리주체가 K-apt 교육시설 칸에 적어 둔 초등학교 네 곳, 고덕초·강덕초·명덕초·묘곡초의 학급 목록으로 확인해 봤습니다. "
+                    "나이스에서 12월 30일에 받은 2026학년도 자료입니다.",
+                    "학년만 나란히 놓으면 맞는 말처럼 보이죠. 네 학교를 더하면 1학년은 29반, 2학년 26반, 3학년 29반, 4학년 32반이고 5학년과 6학년은 37반씩입니다. "
+                    "묘곡초는 1학년이 7반인데 6학년이 12반, 명덕초는 9반에 12반, 강덕초는 7반에 9반. 고덕초만 1학년 6반에 6학년 4반으로 거꾸로 서 있고요.",
+                    "그런데 같은 아이들을 한 해 따라가면 그림이 바뀝니다. 2025학년도 4학년은 네 학교를 더해 32반이었는데, 이 아이들이 5학년이 된 2026학년도에는 37반입니다. "
+                    "네 학교 모두 늘었죠. 5학년이던 35반도 6학년이 되면서 37반이 됐고요. 거꾸로 1학년 29반은 2학년이 되면서 26반으로 줄었습니다. 다 더하면 189반에서 190반, 한 반 차이입니다.",
+                    "제 해석은 절반만 맞는 말이라는 쪽이에요. 아래 학년의 반이 적은 건 사실이지만, 올라가면서 반이 느는 학년이 그 빈자리를 메우고 있습니다. "
+                    "전학 온 아이가 많아서인지 한 반 인원 기준이 달라져서인지는 이 목록으로 갈리지 않죠. 학생 수를 적는 칸이 없으니까요. 칸에 적힌 네 학교가 배정 학교라는 뜻도 아닙니다.",
+                    "아이 학년이 올라가면서 반 수가 달라진 적, 있었나요?",
+                ],
+                source_note=("나이스 교육정보 개방 포털 학급정보(classInfo), 서울특별시교육청 · 2026. 12. 30. 조회, 학교 자료 적재일 2026. 12. 1. · 2025·2026학년도 학년별 학급 행 수 · "
+                             "반 이름은 학년마다 다섯 개까지만 받아 특수학급이 섞였는지는 확인 못 함 · 학교 이름은 K-apt 기본정보 교육시설 칸(관리주체 기입, 2026. 11. 30. 조회)"),
+                unknowns=["5학년이 되며 반이 늘어난 학년에 전학 온 아이가 몇 명인지는 학급 목록에 적혀 있지 않다",
+                          "3월에 시작하는 2027학년도 1학년이 몇 반인지는 12월 30일에 받은 자료에 아직 없었다"],
+                comments=[
+                    ("wb-persona-fan-gracium", "K-apt에 적힌 그라시움 사용승인일이 2019년 9월 27일이에요! 조기 입학이나 입학을 미룬 경우를 빼면 2026학년도 1학년은 2019년에 태어난 아이들이고요. "
+                     "그러니까 칸에 적힌 네 학교의 1학년 29반은 그라시움과 동갑! 새해 첫 응원봉은 동갑내기들에게 흔듭니다.", "동갑"),
+                    ("wb-persona-num-compare", f"같은 방식으로 본 다른 칸의 초등학교. 마포래미안푸르지오 칸의 아현초·한서초는 1학년 {mb[0]}반에 6학년 {mb[5]}반이고, "
+                     f"2025학년도 4학년 {ma[3]}반은 5학년이 되며 {mb[4]}반. 원베일리 칸의 계성초는 두 학년도 모두 학년마다 네 반.", "다른 칸"),
+                ])
+
+
+@day("2027-01-01")
+def d0101(today):
+    # 홀수 날·금요일(새해 첫날). 09:23 preflight 4 — 공공데이터 키 없음(게시 키는 있음), danji.life 200·부동산원 끊김·나이스도 502(09:24~09:40 여러 번), 스냅숏 없음(12/31 밤 미리 받기도 키 없음으로 멈춤).
+    # 사람 반응 6건 중 답 안 함 1건(리센츠 상주시 공모전 글 1585, 대표님 답 대기)·새 반응 0, 여섯 단지 그날 글 0(서버 스레드 0), 12/31 두 편 댓글 2개씩, stats posts 555 · verified 523 · 댓글 1,165 · 표 근거 285.
+    # 1월이라 축 제한이 새로 풀렸다. 전부 커밋된 캐시로 썼다: 은마 건축물대장(11/17) · 헬리오 매매 registry(11/25~12/1) · 그라시움 학급정보(12/30).
+    # 학교 이름 속 동(은마 대치중·도곡초)은 12/29 헬리오 글과 뼈대가 같아 1월 뒤쪽으로 미룬다. 리센츠 시설유지비+수선비 합이 다섯 달 ㎡당 217~218원(칸끼리만 오간다)은 1/2 소재
+    return dict(posts=[_eunma_floor_homes_0101(), _helio_first_contract_0101(), _gracium_grade_classes_0101()])
+
+
 RENT_SRC_1114 ={"label": "국토교통부 아파트 전월세 실거래가 자료 (확인 2026. 11. 14.)",
                  "url": "https://www.data.go.kr/data/15058017/openapi.do", "publisher": "국토교통부"}
 TRADE_SRC_1114 = {"label": "국토교통부 아파트 매매 실거래가 상세 자료 (확인 2026. 11. 14.)",
@@ -6845,9 +7023,8 @@ def validate(pack, d, offline=False):
         tag = x["external_id"]
         if x["published_at"][:10] != d:
             errs.append(f"{tag}: 날짜가 {d} 가 아님")
-        for m in B.DATE_IN_TEXT.finditer(text):
-            if f"2026-{int(m.group(1)):02d}-{int(m.group(2)):02d}" > d:
-                errs.append(f"{tag}: 글 날짜 이후 날짜 '{m.group()}'")
+        for v in later_dates(text, d):
+            errs.append(f"{tag}: 글 날짜 이후 날짜 '{v}'")
         hits = [w for ws in BANNED.values() for w in ws if w in text] + [w for w in B.BAN_STEER + B.BAN_VAGUE if w in text]
         if hits:
             errs.append(f"{tag}: 금지 표현 {hits}")
@@ -6949,9 +7126,8 @@ def validate(pack, d, offline=False):
             errs.append(f"{tag}: 조사 {je[:3]}")
         if "**" in text:
             errs.append(f"{tag}: 마크다운")
-        for m in B.DATE_IN_TEXT.finditer(text):
-            if f"2026-{int(m.group(1)):02d}-{int(m.group(2)):02d}" > d:
-                errs.append(f"{tag}: 글 날짜 이후 날짜 '{m.group()}'")
+        for v in later_dates(text, d):
+            errs.append(f"{tag}: 글 날짜 이후 날짜 '{v}'")
         g = PERSONA_GUARDS.get(c["persona_external_id"])
         if g and g.search(text):
             errs.append(f"{tag}: 페르소나 가드 '{g.search(text).group()}'")
